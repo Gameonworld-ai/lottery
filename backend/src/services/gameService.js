@@ -65,12 +65,6 @@ function normalizePlayers(players = []) {
 }
 
 async function createRoomV2({ room, players = [] }) {
-  if (!room?.name || !room?.gameSessionUuid) {
-    const err = new Error('room.name and room.gameSessionUuid are required');
-    err.status = 400;
-    throw err;
-  }
-
   const incomingPlayers = normalizePlayers(players);
 
   // Idempotent on gameSessionUuid: if the session already exists, merge any
