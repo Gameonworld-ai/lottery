@@ -13,7 +13,7 @@ const config = {
   env: process.env.NODE_ENV || 'development',
   port: toInt(process.env.PORT, 5000),
 
-  mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/lottery-game',
+  mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017/lottery-game',
 
   game: {
     intervalMs: intervalMs > 0 ? intervalMs : 2 * 60 * 60 * 1000,
