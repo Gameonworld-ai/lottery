@@ -139,7 +139,7 @@ async function updateUserCoinAction(uuid, actionType, amount, sessionUuid) {
         uuid,
         actionType,
         amount,
-        sessionUuid,
+        sessionUuid: sessionUuid,
       };
       const { signature } = generateSignedRequest(payload, privateKey);
 
@@ -154,6 +154,7 @@ async function updateUserCoinAction(uuid, actionType, amount, sessionUuid) {
           }
         }
       );
+      console.log(`[walletService] GameOn SDK updateUserCoinAction SUCCESS for ${uuid} (${actionType}):`, response.data);
       return response.data;
     } catch (err) {
       console.error("GameOn SDK updateUserCoinAction error:", err?.response?.data || err.message);

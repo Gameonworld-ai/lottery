@@ -302,12 +302,12 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
 
       const bettorUuids = Object.keys(userBets);
       if (bettorUuids.length === 1) {
-        await walletService.updateUserCoinAction(bettorUuids[0], 'WON', 0, state.roundId);
+        await walletService.updateUserCoinAction(bettorUuids[0], 'WIN', 0, state.roundId);
       } else {
         for (const [uuid, betAmount] of Object.entries(userBets)) {
           if (uuid === winner.uuid) {
             const amountWon = state.poolAmount - betAmount;
-            await walletService.updateUserCoinAction(uuid, 'WON', amountWon, state.roundId);
+            await walletService.updateUserCoinAction(uuid, 'WIN', amountWon, state.roundId);
           } else {
             await walletService.updateUserCoinAction(uuid, 'CAPTURE', betAmount, state.roundId);
           }
@@ -354,6 +354,7 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
       winningNumber,
       poolAmount: state.poolAmount,
       roundId: state.roundId,
+      purchasedUserUuids: state.purchasedNumbers.map((n) => n.userUuid),
     });
 
     setTimeout(async () => {

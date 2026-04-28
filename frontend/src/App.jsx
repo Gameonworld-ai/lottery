@@ -162,7 +162,9 @@ function GameRoom({ uuid, gameSessionUuid }) {
     );
   }
 
-  const didIPlay = (game.state?.numbers || []).some(n => n.purchased && n.owner?.uuid === uuid);
+  const didIPlay = winnerInfo 
+    ? winnerInfo.purchasedUserUuids?.includes(uuid)
+    : (game.state?.numbers || []).some(n => n.purchased && n.owner?.uuid === uuid);
   const amILoser = Boolean(winnerInfo) && didIPlay && winnerInfo?.winner?.uuid !== uuid;
 
   return (
