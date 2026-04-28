@@ -36,14 +36,14 @@ function TimerStat({ remainingMs, intervalMs, started }) {
   const pct = remainingMs != null && intervalMs ? Math.max(0, Math.min(100, (remainingMs / intervalMs) * 100)) : 0;
   const display = !started || remainingMs == null ? 'Ready' : formatTime(remainingMs);
   return (
-    <div className={`stat-card timer-card ${danger ? 'danger' : ''}`} style={{ flex: 1, minWidth: '150px', textAlign: 'left', background: '#ffffff', padding: '16px 20px', borderRadius: '16px' }}>
-      <div className="stat-label">Time Left ⏱️</div>
-      <div className="stat-value gradient" style={{ fontSize: 'clamp(20px, 2.5vw, 28px)', marginTop: '2px' }}>{display}</div>
-      <div className="stat-sub" style={{ marginTop: '2px' }}>
+    <div className={`stat-card timer-card ${danger ? 'danger' : ''}`} style={{ flex: 1, minWidth: '150px', textAlign: 'left', background: danger ? '#ffe5e5' : '#ffffff', padding: '16px 20px', borderRadius: '16px', border: danger ? '1px solid #ff3b30' : 'none', transition: 'background 0.3s ease, border 0.3s ease' }}>
+      <div className="stat-label" style={{ color: danger ? '#ff3b30' : undefined }}>Time Left ⏱️</div>
+      <div className={`stat-value ${danger ? '' : 'gradient'}`} style={{ fontSize: 'clamp(20px, 2.5vw, 28px)', marginTop: '2px', color: danger ? '#ff3b30' : undefined, WebkitTextFillColor: danger ? '#ff3b30' : undefined }}>{display}</div>
+      <div className="stat-sub" style={{ marginTop: '2px', color: danger ? '#ff3b30' : undefined }}>
         {!started ? 'Timer starts on first ticket' : danger ? 'Hurry — draw is imminent!' : 'Counting down'}
       </div>
       <div className="timer-bar" style={{ marginTop: '8px' }}>
-        <div className="timer-bar-fill" style={{ width: `${pct}%` }} />
+        <div className="timer-bar-fill" style={{ width: `${pct}%`, background: danger ? '#ff3b30' : undefined }} />
       </div>
     </div>
   );

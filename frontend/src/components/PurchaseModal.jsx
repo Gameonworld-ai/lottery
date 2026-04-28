@@ -38,7 +38,7 @@ export function PurchaseModal({ open, number, price, balance, submitting, onConf
               <div className="modal-row">
                 <span className="label">Wallet Balance</span>
                 <span className={`value ${insufficient ? '' : 'lime'}`}>
-                  ${balance == null ? '—' : balance}
+                  ${balance == null ? '—' : Number(balance).toFixed(2)}
                 </span>
               </div>
             </div>
