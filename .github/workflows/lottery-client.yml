@@ -1,4 +1,4 @@
-name: Lottery CI/CD Client
+name: Lottery CI/CD Client v2
 
 on:
   push:
