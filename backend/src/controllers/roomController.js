@@ -7,7 +7,7 @@ async function createRoomV2(req, res) {
       players: req.body?.players || [],
     });
     res.status(200).json({
-      status: false,
+      status: true,
       message: 'success (room created)',
       payload: {
         
