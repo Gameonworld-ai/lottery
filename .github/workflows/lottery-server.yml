@@ -154,7 +154,7 @@ jobs:
               -e NUMBER_COUNT="${{ secrets.NUMBER_COUNT }}" \
               -e NUMBER_PRICE="${{ secrets.NUMBER_PRICE }}" \
               -e NODE_ENV="production" \
-              -p 5053:5053 \
+              -p 5152:5152 \
               --restart unless-stopped \
               ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:latest
 
