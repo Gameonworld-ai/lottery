@@ -1,0 +1,9 @@
+/frontend/.env
+/backend/.env
+/backend/node_modules
+/backend/dist
+/frontend/node_modules
+/frontend/dist
+/backend/private_key.pem
+/frontend/.env.example
+/backend/.env.example

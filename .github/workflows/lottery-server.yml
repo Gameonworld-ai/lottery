@@ -1,0 +1,273 @@
+name: Lottery Game Server CI/CD Server v1
+
+on:
+  push:
+    branches:
+      - development
+      - main
+    paths:
+      - 'server/**'
+      - '.github/workflows/lottery-server.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+
+jobs:
+   
+  check-permissions:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/main')
+    outputs:
+      can_deploy: ${{ steps.check-permissions.outputs.can_deploy }}
+    steps:
+      - name: Check if user has deploy permissions
+        id: check-permissions
+        run: |
+          # Define allowed users
+          ALLOWED_USERS=("devsandanayake" "krishanb4" "Thanuga-Rodrigo")
+          
+          # Get triggering user
+          TRIGGERING_USER="${{ github.actor }}"
+          
+          # Check if user is allowed
+          if [[ " ${ALLOWED_USERS[@]} " =~ " ${TRIGGERING_USER} " ]]; then
+            echo "✅ User $TRIGGERING_USER has permission to deploy"
+            echo "can_deploy=true" >> $GITHUB_OUTPUT
+          else
+            echo "User $TRIGGERING_USER does NOT have permission to deploy"
+            echo "can_deploy=false" >> $GITHUB_OUTPUT
+            exit 1
+          fi
+
+  ci:
+    needs: check-permissions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./server
+        run: npm ci
+
+      - name: Build
+        working-directory: ./server
+        run: npm run build
+
+
+
+  cd-dev:
+    needs: [check-permissions, ci]
+    runs-on: ubuntu-latest
+    environment: 
+      name: Lottery-Dev
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 🔍 Debug Environment Variables
+        run: |
+          echo "MONGO_URI is set: ${{ secrets.MONGO_URI != '' }}"
+          echo "DOCKERHUB_USERNAME is set: ${{ secrets.DOCKERHUB_USERNAME != '' }}"
+      
+      # Login to Docker Hub
+      - name: 🔐 Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      
+      # Set up Docker Buildx
+      - name: 🏗️ Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      
+      # Build and push to Docker Hub
+      - name: 🚀 Build and Push to Docker Hub
+        uses: docker/build-push-action@v5
+        with:
+          context: ./server
+          file: server/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:dev-${{ github.sha }}
+          cache-from: type=registry,ref=${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:buildcache
+          cache-to: type=registry,ref=${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:buildcache,mode=max
+      
+      # Decode SSH Key
+      - name: 🔑 Decode SSH Key
+        run: |
+          echo "${{ secrets.EC2_SSH_KEY }}" | base64 -d > key.pem
+          chmod 600 key.pem
+      
+      # Deploy on EC2
+      - name: 🚢 Deploy on EC2
+        run: |
+          ssh -o StrictHostKeyChecking=no -i key.pem \
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
+
+            set -e
+
+            # Login to Docker Hub on EC2
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin
+
+            # Pull latest image
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:latest
+
+            # Stop and remove old container
+            docker stop lottery-server 2>/dev/null || true
+            docker rm lottery-server 2>/dev/null || true
+
+            # Create Docker network if needed
+            docker network inspect gameon-net >/dev/null 2>&1 || docker network create gameon-net
+
+            # Run new container
+            docker run -d \
+              --name lottery-server \
+              --network gameon-net \
+              -e DEVELOPER_ID="${{ secrets.DEVELOPER_ID }}" \
+              -e MONGO_URI="${{ secrets.MONGO_URI }}" \
+              -e GAMEON_BACKEND_URL="${{ secrets.GAMEON_BACKEND_URL }}" \
+              -e PORT="${{ secrets.PORT }}" \
+              -e FRONTEND_URL="${{ secrets.FRONTEND_URL }}" \
+              -e GAMEON_FRONTEND_URL="${{ secrets.GAMEON_FRONTEND_URL }}" \
+              -e PRIVATE_KEY="${{ secrets.PRIVATE_KEY }}" \
+              -e FRONTEND_SECRET_KEY="${{ secrets.FRONTEND_SECRET_KEY }}" \
+              -e WALLET_API_KEY="${{ secrets.WALLET_API_KEY }}" \
+              -e WALLET_API_BASE_URL="${{ secrets.WALLET_API_BASE_URL }}" \
+              -e WALLET_BALANCE_PATH="${{ secrets.WALLET_BALANCE_PATH }}" \
+              -e WALLET_DEBIT_PATH="${{ secrets.WALLET_DEBIT_PATH }}" \
+              -e WALLET_CREDIT_PATH="${{ secrets.WALLET_CREDIT_PATH }}" \
+              -e SOCKET_IO_CORS_ORIGIN="${{ secrets.SOCKET_IO_CORS_ORIGIN }}" \
+              -e PURCHASE_RATE_LIMIT_WINDOW_MS="${{ secrets.PURCHASE_RATE_LIMIT_WINDOW_MS }}" \
+              -e PURCHASE_RATE_LIMIT_MAX="${{ secrets.PURCHASE_RATE_LIMIT_MAX }}" \
+              -e GAME_INTERVAL_HOURS="${{ secrets.GAME_INTERVAL_HOURS }}" \
+              -e GAME_INTERVAL_MINUTES="${{ secrets.GAME_INTERVAL_MINUTES }}" \
+              -e NUMBER_COUNT="${{ secrets.NUMBER_COUNT }}" \
+              -e NUMBER_PRICE="${{ secrets.NUMBER_PRICE }}" \
+              -e NODE_ENV="production" \
+              -p 5053:5053 \
+              --restart unless-stopped \
+              ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:latest
+
+            # Cleanup old images
+            docker image prune -f
+
+            echo "✅ Deployment completed successfully!"
+          EOF
+      
+      - name: Cleanup
+        run: rm -f key.pem
+
+  cd-main:
+    needs: [check-permissions, ci]
+    runs-on: ubuntu-latest
+    environment: 
+      name: Lottery-Prod
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 🔍 Debug Environment Variables
+        run: |
+          echo "MONGO_URI is set: ${{ secrets.MONGO_URI != '' }}"
+          echo "DOCKERHUB_USERNAME is set: ${{ secrets.DOCKERHUB_USERNAME != '' }}"
+      
+      # Login to Docker Hub
+      - name: 🔐 Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      
+      # Set up Docker Buildx
+      - name: 🏗️ Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      
+      # Build and push to Docker Hub
+      - name: 🚀 Build and Push to Docker Hub
+        uses: docker/build-push-action@v5
+        with:
+          context: ./server
+          file: server/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:production
+            ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:prod-${{ github.sha }}
+          cache-from: type=registry,ref=${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:buildcache
+          cache-to: type=registry,ref=${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:buildcache,mode=max
+      
+      # Decode SSH Key
+      - name: 🔑 Decode SSH Key
+        run: |
+          echo "${{ secrets.EC2_SSH_KEY }}" | base64 -d > key.pem
+          chmod 600 key.pem
+      
+      # Deploy on EC2
+      - name: 🚢 Deploy on EC2
+        run: |
+          ssh -o StrictHostKeyChecking=no -i key.pem \
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
+
+            set -e
+
+            # Login to Docker Hub on EC2
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin
+
+            # Pull production image
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:production
+
+            # Stop and remove old container
+            docker stop lottery-server 2>/dev/null || true
+            docker rm lottery-server 2>/dev/null || true
+
+            # Create Docker network if needed
+            docker network inspect gameon-net >/dev/null 2>&1 || docker network create gameon-net
+
+            # Run new container (production)
+            docker run -d \
+              --name lottery-server \
+              --network gameon-net \
+              -e DEVELOPER_ID="${{ secrets.DEVELOPER_ID }}" \
+              -e MONGO_URI="${{ secrets.MONGO_URI }}" \
+              -e GAMEON_BACKEND_URL="${{ secrets.GAMEON_BACKEND_URL }}" \
+              -e PORT="${{ secrets.PORT }}" \
+              -e FRONTEND_URL="${{ secrets.FRONTEND_URL }}" \
+              -e GAMEON_FRONTEND_URL="${{ secrets.GAMEON_FRONTEND_URL }}" \
+              -e PRIVATE_KEY="${{ secrets.PRIVATE_KEY }}" \
+              -e FRONTEND_SECRET_KEY="${{ secrets.FRONTEND_SECRET_KEY }}" \
+              -e WALLET_API_KEY="${{ secrets.WALLET_API_KEY }}" \
+              -e WALLET_API_BASE_URL="${{ secrets.WALLET_API_BASE_URL }}" \
+              -e WALLET_BALANCE_PATH="${{ secrets.WALLET_BALANCE_PATH }}" \
+              -e WALLET_DEBIT_PATH="${{ secrets.WALLET_DEBIT_PATH }}" \
+              -e WALLET_CREDIT_PATH="${{ secrets.WALLET_CREDIT_PATH }}" \
+              -e SOCKET_IO_CORS_ORIGIN="${{ secrets.SOCKET_IO_CORS_ORIGIN }}" \
+              -e PURCHASE_RATE_LIMIT_WINDOW_MS="${{ secrets.PURCHASE_RATE_LIMIT_WINDOW_MS }}" \
+              -e PURCHASE_RATE_LIMIT_MAX="${{ secrets.PURCHASE_RATE_LIMIT_MAX }}" \
+              -e GAME_INTERVAL_HOURS="${{ secrets.GAME_INTERVAL_HOURS }}" \
+              -e GAME_INTERVAL_MINUTES="${{ secrets.GAME_INTERVAL_MINUTES }}" \
+              -e NUMBER_COUNT="${{ secrets.NUMBER_COUNT }}" \
+              -e NUMBER_PRICE="${{ secrets.NUMBER_PRICE }}" \
+              -e NODE_ENV="production" \
+              --restart unless-stopped \
+              ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:production
+
+            # Cleanup old images
+            docker image prune -f
+
+            echo "✅ Production deployment completed successfully!"
+          EOF
+      
+      - name: Cleanup
+        run: rm -f key.pem

@@ -1,0 +1,65 @@
+const gameService = require('../services/gameService');
+const GameHistory = require('../models/GameHistory');
+
+async function getCurrent(req, res) {
+  const { gameSessionUuid } = req.query;
+  if (!gameSessionUuid) {
+    return res.status(400).json({ status: false, message: 'gameSessionUuid is required' });
+  }
+  const found = await gameService.getActiveStateBySessionUuid(gameSessionUuid);
+  if (!found) {
+    return res.status(404).json({ status: false, message: 'Session not found' });
+  }
+  res.json({
+    status: true,
+    payload: gameService.buildPublicState(found.session, found.state),
+  });
+}
+
+async function purchase(req, res) {
+  const io = req.app.get('io');
+  const { gameSessionUuid, uuid, number } = req.body || {};
+  if (!gameSessionUuid || !uuid || number === undefined) {
+    return res.status(400).json({
+      status: false,
+      message: 'gameSessionUuid, uuid, and number are required',
+    });
+  }
+  try {
+    const result = await gameService.purchaseNumber({
+      gameSessionUuid,
+      userUuid: uuid,
+      number,
+      io,
+    });
+    const room = `game_session_${gameSessionUuid}`;
+    io.to(room).emit('game:update', gameService.buildPublicState(result.session, result.state));
+    res.json({
+      status: true,
+      message: 'Purchase successful',
+      payload: {
+        number: Number(number),
+        balance: result.balance,
+        poolAmount: result.state.poolAmount,
+        deadline: result.state.deadline,
+      },
+    });
+  } catch (err) {
+    res.status(err.status || 500).json({
+      status: false,
+      message: err.message,
+      code: err.code,
+    });
+  }
+}
+
+async function history(req, res) {
+  const { gameSessionUuid, limit = 20 } = req.query;
+  const filter = gameSessionUuid ? { gameSessionUuid } : {};
+  const records = await GameHistory.find(filter)
+    .sort({ completedAt: -1 })
+    .limit(Math.min(Number(limit) || 20, 100));
+  res.json({ status: true, payload: records });
+}
+
+module.exports = { getCurrent, purchase, history };

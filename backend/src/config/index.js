@@ -1,0 +1,48 @@
+require('dotenv').config();
+
+const toInt = (v, fallback) => {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+const hours = toInt(process.env.GAME_INTERVAL_HOURS, 2);
+const minutes = toInt(process.env.GAME_INTERVAL_MINUTES, 0);
+const intervalMs = (hours * 60 + minutes) * 60 * 1000;
+
+const config = {
+  env: process.env.NODE_ENV || 'development',
+  port: toInt(process.env.PORT, 5000),
+
+  mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/lottery-game',
+
+  game: {
+    intervalMs: intervalMs > 0 ? intervalMs : 2 * 60 * 60 * 1000,
+    intervalHours: hours,
+    intervalMinutes: minutes,
+    numberCount: toInt(process.env.NUMBER_COUNT, 50),
+    numberPrice: toInt(process.env.NUMBER_PRICE, 1),
+  },
+
+  wallet: {
+    baseUrl: process.env.WALLET_API_BASE_URL || '',
+    apiKey: process.env.WALLET_API_KEY || '',
+    balancePath: process.env.WALLET_BALANCE_PATH || '/wallet/balance',
+    debitPath: process.env.WALLET_DEBIT_PATH || '/wallet/debit',
+    creditPath: process.env.WALLET_CREDIT_PATH || '/wallet/credit',
+  },
+
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
+  socketCorsOrigin: process.env.SOCKET_IO_CORS_ORIGIN || 'http://localhost:5173',
+
+  rateLimit: {
+    purchaseWindowMs: toInt(process.env.PURCHASE_RATE_LIMIT_WINDOW_MS, 10000),
+    purchaseMax: toInt(process.env.PURCHASE_RATE_LIMIT_MAX, 15),
+  },
+
+  gameonBackendUrl: process.env.GAMEON_BACKEND_URL || 'https://backend.xcodelab.xyz',
+
+  // Shared secret for frontend → backend HMAC-SHA256 request signing
+  frontendSecretKey: process.env.FRONTEND_SECRET_KEY || '',
+};
+
+module.exports = config;

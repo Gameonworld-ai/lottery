@@ -1,0 +1,265 @@
+import React, { useCallback, useMemo, useState } from 'react';
+import { TopBar } from './components/TopBar';
+import { Hero } from './components/Hero';
+import { Sidebar } from './components/Sidebar';
+import { NumberGrid } from './components/NumberGrid';
+import { PurchaseModal } from './components/PurchaseModal';
+import { WinnerModal } from './components/WinnerModal';
+import { LoserModal } from './components/LoserModal';
+import { Toasts } from './components/Toasts';
+import { JoinPrompt } from './components/JoinPrompt';
+import { useLotteryGame } from './hooks/useLotteryGame';
+import { useToasts } from './hooks/useToasts';
+import { readSessionParams } from './utils/url';
+
+const APP_NAME = import.meta.env.VITE_APP_NAME || 'Lottery Game';
+
+function GameRoom({ uuid, gameSessionUuid }) {
+  const [purchaseTarget, setPurchaseTarget] = useState(null);
+  const [winnerInfo, setWinnerInfo] = useState(null);
+  const [testModal, setTestModal] = useState(null);
+  const [sessionError, setSessionError] = useState(null);
+  const { toasts, push, dismiss } = useToasts();
+
+  const handleWinner = useCallback(
+    (info) => {
+      setWinnerInfo(info);
+      setPurchaseTarget(null);
+      const isYou = info?.winner?.uuid === uuid;
+      push({
+        type: isYou ? 'success' : 'info',
+        title: isYou ? 'You won!' : 'Round complete',
+        message: info?.winner
+          ? `${isYou ? 'You' : info.winner.name} took home $${info.poolAmount}`
+          : 'No tickets were purchased',
+        duration: 5000,
+      });
+    },
+    [uuid, push]
+  );
+
+  const handlePurchaseError = useCallback(
+    (err) => {
+      push({
+        type: 'error',
+        title: 'Purchase failed',
+        message: err?.message || 'Something went wrong',
+      });
+    },
+    [push]
+  );
+
+  const handlePurchaseSuccess = useCallback(
+    (info) => {
+      push({
+        type: 'success',
+        title: 'Ticket locked in!',
+        message: `You bought number ${info.number}`,
+      });
+    },
+    [push]
+  );
+
+  const handleSessionMissing = useCallback((reason) => {
+    if (reason === 'missing_credentials') {
+      setSessionError('Missing player or session UUID.');
+    } else if (reason === 'user_not_in_session') {
+      setSessionError('Your UUID is not registered in this session. Have the host call /api/createRoomV2 with your UUID first.');
+    } else {
+      setSessionError('Session not found. Double-check your join link.');
+    }
+  }, []);
+
+  const handlePlayerJoined = useCallback(
+    (player) => {
+      if (player.uuid === uuid) return;
+      push({
+        type: 'info',
+        title: 'New player joined',
+        message: player.name || 'A challenger appeared',
+        duration: 2500,
+      });
+    },
+    [uuid, push]
+  );
+
+  const game = useLotteryGame({
+    uuid,
+    gameSessionUuid,
+    onWinner: handleWinner,
+    onPurchaseError: handlePurchaseError,
+    onPurchaseSuccess: handlePurchaseSuccess,
+    onSessionMissing: handleSessionMissing,
+    onPlayerJoined: handlePlayerJoined,
+  });
+
+  const me = useMemo(
+    () => game.state?.players?.find((p) => p.uuid === uuid),
+    [game.state, uuid]
+  );
+
+  const handleSelect = useCallback(
+    (tile) => {
+      if (tile.purchased) return;
+      if (game.balance != null && game.balance < (game.state?.numberPrice ?? 1)) {
+        push({
+          type: 'error',
+          title: 'Insufficient balance',
+          message: 'Top up your wallet to buy a ticket.',
+        });
+        return;
+      }
+      setPurchaseTarget(tile);
+    },
+    [game.balance, game.state, push]
+  );
+
+  const handleConfirmPurchase = useCallback(() => {
+    if (!purchaseTarget) return;
+    game.purchase(purchaseTarget.number);
+    setPurchaseTarget(null);
+  }, [purchaseTarget, game]);
+
+  if (sessionError) {
+    return (
+      <JoinPrompt
+        defaultUuid={uuid}
+        defaultSession={gameSessionUuid}
+        error={sessionError}
+        onSubmit={({ uuid: u, gameSessionUuid: g }) => {
+          window.location.search = `?uuid=${encodeURIComponent(u)}&gameSessionUuid=${encodeURIComponent(g)}`;
+        }}
+      />
+    );
+  }
+
+  if (!game.state) {
+    return (
+      <div className="center-stage">
+        <div className="center-card">
+          <div
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 24,
+              background: '#ffffff',
+              margin: '0 auto 24px',
+              display: 'grid',
+              placeItems: 'center',
+              fontSize: 32,
+              fontWeight: 800,
+              color: '#ff3b00',
+              boxShadow: '0 12px 24px rgba(0,0,0,0.1)'
+            }}
+          >
+            7
+          </div>
+          <h1>Connecting…</h1>
+          <p>Joining game session <code>{gameSessionUuid}</code></p>
+          <span className="spinner" style={{ borderColor: 'rgba(255,255,255,0.3)', borderTopColor: '#ffffff', width: 24, height: 24 }} />
+        </div>
+      </div>
+    );
+  }
+
+  const didIPlay = (game.state?.numbers || []).some(n => n.purchased && n.owner?.uuid === uuid);
+  const amILoser = Boolean(winnerInfo) && didIPlay && winnerInfo?.winner?.uuid !== uuid;
+
+  return (
+    <div className="app-shell">
+      <TopBar
+        roomName={game.state?.roomName}
+        connected={game.connected}
+        onlineCount={game.onlineCount}
+        appName={APP_NAME}
+        user={me || { uuid }}
+        balance={game.balance}
+      />
+
+      <div className="main-grid">
+        <div className="game-main-col">
+          <Hero state={game.state} remainingMs={game.remainingMs} />
+          <NumberGrid
+            numbers={game.state?.numbers}
+            currentUuid={uuid}
+            pendingNumbers={game.pendingNumbers}
+            recentlyPurchased={game.recentlyPurchased}
+            onSelect={handleSelect}
+          />
+        </div>
+        <Sidebar
+          user={me || { uuid }}
+          numbers={game.state?.numbers}
+          players={game.state?.players}
+          gameSessionUuid={gameSessionUuid}
+          roundId={game.state?.roundId}
+        />
+      </div>
+
+      <PurchaseModal
+        open={Boolean(purchaseTarget)}
+        number={purchaseTarget?.number}
+        price={purchaseTarget?.price}
+        balance={game.balance}
+        submitting={purchaseTarget && game.pendingNumbers.has(purchaseTarget.number)}
+        onConfirm={handleConfirmPurchase}
+        onClose={() => setPurchaseTarget(null)}
+      />
+
+      <WinnerModal
+        open={(Boolean(winnerInfo) && !amILoser) || testModal === 'win'}
+        winner={testModal ? { uuid, name: 'Test Winner' } : winnerInfo?.winner}
+        winningNumber={testModal ? 77 : winnerInfo?.winningNumber}
+        poolAmount={testModal ? 500 : winnerInfo?.poolAmount}
+        isYou={testModal ? testModal === 'win' : winnerInfo?.winner?.uuid === uuid}
+        skipDrawing={Boolean(testModal)}
+        onClose={() => { setWinnerInfo(null); setTestModal(null); }}
+      />
+
+      <LoserModal
+        open={(Boolean(winnerInfo) && amILoser) || testModal === 'lose'}
+        winner={testModal ? { uuid: 'other', name: 'Lucky Bob' } : winnerInfo?.winner}
+        winningNumber={testModal ? 77 : winnerInfo?.winningNumber}
+        poolAmount={testModal ? 500 : winnerInfo?.poolAmount}
+        skipDrawing={Boolean(testModal)}
+        onClose={() => { setWinnerInfo(null); setTestModal(null); }}
+      />
+
+      <Toasts toasts={toasts} onDismiss={dismiss} />
+
+      {/* <div style={{ position: 'fixed', bottom: 16, left: 16, display: 'flex', gap: 8, zIndex: 9999 }}>
+        <button className="btn btn-primary" style={{ padding: '8px 12px', fontSize: 12, borderRadius: 8, opacity: 0.8 }} onClick={() => setTestModal('win')}>
+          Test Win Modal
+        </button>
+        <button className="btn btn-ghost-alt" style={{ padding: '8px 12px', fontSize: 12, borderRadius: 8, background: '#4b6cb7', color: '#fff', borderColor: '#3a5494', opacity: 0.8 }} onClick={() => setTestModal('lose')}>
+          Test Lose Modal
+        </button>
+      </div> */}
+    </div>
+  );
+}
+
+export default function App() {
+  const initial = readSessionParams();
+  const [creds, setCreds] = useState(
+    initial.uuid && initial.gameSessionUuid ? initial : null
+  );
+
+  if (!creds) {
+    return (
+      <JoinPrompt
+        defaultUuid={initial.uuid || ''}
+        defaultSession={initial.gameSessionUuid || ''}
+        onSubmit={(c) => {
+          const url = new URL(window.location.href);
+          url.searchParams.set('uuid', c.uuid);
+          url.searchParams.set('gameSessionUuid', c.gameSessionUuid);
+          window.history.replaceState({}, '', url.toString());
+          setCreds(c);
+        }}
+      />
+    );
+  }
+
+  return <GameRoom uuid={creds.uuid} gameSessionUuid={creds.gameSessionUuid} />;
+}

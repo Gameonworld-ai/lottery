@@ -1,0 +1,143 @@
+const { Server } = require('socket.io');
+const config = require('../config');
+const gameService = require('../services/gameService');
+const GameSession = require('../models/GameSession');
+
+const sessionConnections = new Map();
+
+function bumpCount(gameSessionUuid, delta) {
+  const next = (sessionConnections.get(gameSessionUuid) || 0) + delta;
+  if (next <= 0) sessionConnections.delete(gameSessionUuid);
+  else sessionConnections.set(gameSessionUuid, next);
+  return Math.max(next, 0);
+}
+
+function attachSocket(httpServer) {
+  const io = new Server(httpServer, {
+    cors: {
+      origin: config.socketCorsOrigin,
+      methods: ['GET', 'POST'],
+      credentials: true,
+    },
+    pingInterval: 20000,
+    pingTimeout: 25000,
+  });
+
+  io.on('connection', (socket) => {
+    let joinedSession = null;
+    let userUuid = null;
+
+    socket.on('session:join', async (payload, ack) => {
+      try {
+        const { uuid, gameSessionUuid, name, profileImage } = payload || {};
+        if (!uuid || !gameSessionUuid) {
+          socket.emit('session:not_found', { reason: 'missing_credentials' });
+          if (ack) ack({ status: false, message: 'uuid and gameSessionUuid are required' });
+          return;
+        }
+        const session = await GameSession.findOne({ gameSessionUuid });
+        if (!session) {
+          socket.emit('session:not_found', { gameSessionUuid });
+          if (ack) ack({ status: false, message: 'session_not_found' });
+          return;
+        }
+
+        const player = session.players.find((p) => p.uuid === uuid);
+        if (!player) {
+          // Players must be pre-registered via createRoomV2.
+          socket.emit('session:not_found', { reason: 'user_not_in_session', gameSessionUuid });
+          if (ack) ack({ status: false, message: 'user_not_in_session' });
+          return;
+        }
+
+        const room = `game_session_${gameSessionUuid}`;
+        socket.join(room);
+        joinedSession = gameSessionUuid;
+        userUuid = uuid;
+        const count = bumpCount(gameSessionUuid, 1);
+
+        const found = await gameService.getActiveStateBySessionUuid(gameSessionUuid);
+        const publicState = found
+          ? gameService.buildPublicState(found.session, found.state)
+          : null;
+
+        if (publicState && found.state.deadline) {
+          const remainingMs = Math.max(
+            new Date(found.state.deadline).getTime() - Date.now(),
+            0
+          );
+          socket.emit('game:timer', {
+            gameSessionUuid,
+            deadline: found.state.deadline,
+            remainingMs,
+            remainingSeconds: Math.ceil(remainingMs / 1000),
+          });
+        }
+
+        socket.emit('session:joined', { uuid, gameSessionUuid, state: publicState });
+        io.to(room).emit('player:joined', { uuid, name: player.name, profileImage: player.profileImage });
+        io.to(room).emit('connection:count', { gameSessionUuid, count });
+
+        if (ack) ack({ status: true, state: publicState });
+      } catch (err) {
+        console.error('[socket] session:join error', err);
+        if (ack) ack({ status: false, message: err.message });
+      }
+    });
+
+    socket.on('purchase:request', async (payload, ack) => {
+      try {
+        const { uuid, gameSessionUuid, number } = payload || {};
+        if (!uuid || !gameSessionUuid || number === undefined) {
+          const msg = 'uuid, gameSessionUuid, and number are required';
+          socket.emit('purchase:error', { message: msg });
+          if (ack) ack({ status: false, message: msg });
+          return;
+        }
+        const result = await gameService.purchaseNumber({
+          gameSessionUuid,
+          userUuid: uuid,
+          number,
+          io,
+        });
+        const room = `game_session_${gameSessionUuid}`;
+        io.to(room).emit(
+          'game:update',
+          gameService.buildPublicState(result.session, result.state)
+        );
+        socket.emit('purchase:success', {
+          number: Number(number),
+          balance: result.balance,
+          poolAmount: result.state.poolAmount,
+          deadline: result.state.deadline,
+        });
+        if (ack)
+          ack({
+            status: true,
+            balance: result.balance,
+            poolAmount: result.state.poolAmount,
+          });
+      } catch (err) {
+        socket.emit('purchase:error', {
+          message: err.message,
+          code: err.code,
+          number: payload?.number,
+        });
+        if (ack) ack({ status: false, message: err.message, code: err.code });
+      }
+    });
+
+    socket.on('disconnect', () => {
+      if (joinedSession) {
+        const count = bumpCount(joinedSession, -1);
+        const room = `game_session_${joinedSession}`;
+        io.to(room).emit('connection:count', { gameSessionUuid: joinedSession, count });
+        io.to(room).emit('player:left', { uuid: userUuid });
+      }
+    });
+  });
+
+  return io;
+}
+
+module.exports = { attachSocket };
