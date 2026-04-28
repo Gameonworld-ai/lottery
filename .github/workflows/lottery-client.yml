@@ -131,7 +131,7 @@ jobs:
             docker run -d \
               --name lottery-client \
               --network gameon-net \
-              -p 5054:80 \
+              -p 5058:80 \
               --restart unless-stopped \
               ${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:latest
 
