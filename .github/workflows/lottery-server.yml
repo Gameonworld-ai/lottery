@@ -6,11 +6,11 @@ on:
       - development
       - main
     paths:
-      - 'server/**'
+      - 'backend/**'
       - '.github/workflows/lottery-server.yml'
   pull_request:
     paths:
-      - 'server/**'
+      - 'backend/**'
 
 jobs:
    
@@ -49,14 +49,14 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
-        working-directory: ./server
+        working-directory: ./backend
         run: npm ci
 
       - name: Build
-        working-directory: ./server
+        working-directory: ./backend
         run: npm run build
 
 
@@ -93,8 +93,8 @@ jobs:
       - name: 🚀 Build and Push to Docker Hub
         uses: docker/build-push-action@v5
         with:
-          context: ./server
-          file: server/Dockerfile
+          context: ./backend
+          file: backend/Dockerfile
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:latest
@@ -199,8 +199,8 @@ jobs:
       - name: 🚀 Build and Push to Docker Hub
         uses: docker/build-push-action@v5
         with:
-          context: ./server
-          file: server/Dockerfile
+          context: ./backend
+          file: backend/Dockerfile
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:production

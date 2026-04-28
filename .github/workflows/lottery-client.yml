@@ -6,11 +6,11 @@ on:
       - development
       - main
     paths:
-      - 'client/**'
+      - 'frontend/**'
       - '.github/workflows/lottery-client.yml'
   pull_request:
     paths:
-      - 'client/**'
+      - 'frontend/**'
 
 jobs:
   
@@ -49,14 +49,14 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: client/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
       
       - name: Install dependencies
-        working-directory: ./client
+        working-directory: ./frontend
         run: npm install
 
       - name: Build Client
-        working-directory: ./client
+        working-directory: ./frontend
         run: npm run build
 
   cd-dev:
@@ -86,8 +86,8 @@ jobs:
       - name: 🚀 Build and Push to Docker Hub
         uses: docker/build-push-action@v5
         with:
-          context: ./client
-          file: client/Dockerfile
+          context: ./frontend
+          file: frontend/Dockerfile
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:latest
@@ -171,8 +171,8 @@ jobs:
       - name: 🚀 Build and Push to Docker Hub
         uses: docker/build-push-action@v5
         with:
-          context: ./client
-          file: client/Dockerfile
+          context: ./frontend
+          file: frontend/Dockerfile
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:production
