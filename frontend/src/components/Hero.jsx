@@ -24,7 +24,7 @@ function PoolStat({ pool, children }) {
         </div>
       </div>
       
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, minWidth: '280px' }}>
+      <div className="hero-side-cards" style={{ display: 'flex', gap: '12px', flex: 1, minWidth: '280px' }}>
         {children}
       </div>
     </div>
@@ -37,7 +37,7 @@ function TimerStat({ remainingMs, intervalMs, started }) {
   const display = !started || remainingMs == null ? 'Ready' : formatTime(remainingMs);
   return (
     <div className={`stat-card timer-card ${danger ? 'danger' : ''}`} style={{ flex: 1, minWidth: '150px', textAlign: 'left', background: danger ? '#ffe5e5' : '#ffffff', padding: '16px 20px', borderRadius: '16px', border: danger ? '1px solid #ff3b30' : 'none', transition: 'background 0.3s ease, border 0.3s ease' }}>
-      <div className="stat-label" style={{ color: danger ? '#ff3b30' : undefined }}>Time Left ⏱️</div>
+      <div className="stat-label" style={{ color: danger ? '#ff3b30' : undefined }}>Time Left</div>
       <div className={`stat-value ${danger ? '' : 'gradient'}`} style={{ fontSize: 'clamp(20px, 2.5vw, 28px)', marginTop: '2px', color: danger ? '#ff3b30' : undefined, WebkitTextFillColor: danger ? '#ff3b30' : undefined }}>{display}</div>
       <div className="stat-sub" style={{ marginTop: '2px', color: danger ? '#ff3b30' : undefined }}>
         {!started ? 'Timer starts on first ticket' : danger ? 'Hurry — draw is imminent!' : 'Counting down'}
@@ -52,7 +52,7 @@ function TimerStat({ remainingMs, intervalMs, started }) {
 function NumbersStat({ purchased, total }) {
   return (
     <div className="stat-card" style={{ flex: 1, minWidth: '150px', textAlign: 'left', background: '#ffffff', padding: '16px 20px', borderRadius: '16px' }}>
-      <div className="stat-label">Tickets Sold 🎫</div>
+      <div className="stat-label">Tickets Sold</div>
       <div className="stat-value gradient" style={{ fontSize: 'clamp(20px, 2.5vw, 28px)', marginTop: '2px' }}>{purchased ?? 0}/{total ?? 50}</div>
       <div className="stat-sub" style={{ marginTop: '2px' }}>
         {(total ?? 50) - (purchased ?? 0)} numbers still available
