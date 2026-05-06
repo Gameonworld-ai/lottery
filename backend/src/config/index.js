@@ -32,7 +32,15 @@ const config = {
   },
 
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
-  socketCorsOrigin: process.env.SOCKET_IO_CORS_ORIGIN || 'http://localhost:5173',
+  socketCorsOrigin: [
+    'http://localhost:5173',
+    'https://lottery.xcodelab.xyz',
+    'https://mega.xcodelab.xyz',
+    'https://app.gameonworld.ai',
+    'https://gameonworld.ai',
+    'https://dev.gameonworld.ai',
+    ...(process.env.SOCKET_IO_CORS_ORIGIN ? process.env.SOCKET_IO_CORS_ORIGIN.split(',') : []),
+  ],
 
   rateLimit: {
     purchaseWindowMs: toInt(process.env.PURCHASE_RATE_LIMIT_WINDOW_MS, 10000),
