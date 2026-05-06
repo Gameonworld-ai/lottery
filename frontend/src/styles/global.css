@@ -557,9 +557,14 @@ input {
 
 /* Inside modal: adjust pill styling for dark background */
 .modal .player-number-pill {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.25);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+  font-size: 12px;
+  min-width: 34px;
+  padding: 4px 9px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .modal .player-numbers {
@@ -1464,6 +1469,11 @@ body {
   font-weight: 800;
 }
 
+/* ====== MOBILE INLINE STATS ====== */
+.hero-mobile-inline {
+  display: none; /* hidden on desktop */
+}
+
 .hero-side-cards {
   flex-direction: column;
 }
@@ -1471,22 +1481,80 @@ body {
 @media (max-width: 1023px) {
   .hero-main-card {
     flex-direction: column !important;
+    padding: 16px !important;
+    gap: 0 !important;
   }
 
+  /* Hide the big pool display on mobile */
   .pool-content-wrapper {
-    min-width: 0 !important;
-    width: 100%;
+    display: none !important;
   }
 
+  /* Hide the separate side cards on mobile */
   .hero-side-cards {
-    flex-direction: row;
-    min-width: 0 !important;
-    width: 100%;
+    display: none !important;
   }
 
-  .hero-side-cards .stat-card {
-    min-width: 0 !important;
+  /* Show the compact inline bar */
+  .hero-mobile-inline {
+    display: flex !important;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 0;
+    width: 100%;
+    padding: 6px 4px;
+  }
+
+  .hero-mobile-stat {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 2px;
+  }
+
+  .hero-mobile-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.75);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .hero-mobile-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+  }
+
+  .hero-mobile-divider {
+    width: 1px;
+    background: rgba(255, 255, 255, 0.25);
+    align-self: stretch;
+    margin: 4px 0;
+  }
+
+  .hero-mobile-timer-bar {
+    width: 100%;
+    height: 3px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.2);
+    margin-top: 3px;
+    overflow: hidden;
+  }
+
+  .hero-mobile-timer-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: #c7ff5f;
+    transition: width 1s linear;
+  }
+
+  .danger-text {
+    color: #ff3b30 !important;
   }
 
   .number-grid {
