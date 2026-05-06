@@ -42,12 +42,12 @@ function MobileInlineStats({ pool, remainingMs, intervalMs, started, purchased, 
   return (
     <div className="hero-mobile-inline">
       <div className="hero-mobile-stat">
-        <span className="hero-mobile-label">💰 Pool</span>
+        <span className="hero-mobile-label">Pool</span>
         <span className="hero-mobile-value">${pool ?? 0}</span>
       </div>
       <div className="hero-mobile-divider" />
       <div className="hero-mobile-stat">
-        <span className={`hero-mobile-label ${danger ? 'danger-text' : ''}`}>⏱ Time</span>
+        <span className={`hero-mobile-label ${danger ? 'danger-text' : ''}`}>Time Left</span>
         <span className={`hero-mobile-value ${danger ? 'danger-text' : ''}`}>{display}</span>
         <div className="hero-mobile-timer-bar">
           <div className="hero-mobile-timer-fill" style={{ width: `${pct}%`, background: danger ? '#ff3b30' : undefined }} />
@@ -55,7 +55,7 @@ function MobileInlineStats({ pool, remainingMs, intervalMs, started, purchased, 
       </div>
       <div className="hero-mobile-divider" />
       <div className="hero-mobile-stat">
-        <span className="hero-mobile-label">🎟 Sold</span>
+        <span className="hero-mobile-label">Sold</span>
         <span className="hero-mobile-value">{purchased ?? 0}/{total ?? 50}</span>
       </div>
     </div>

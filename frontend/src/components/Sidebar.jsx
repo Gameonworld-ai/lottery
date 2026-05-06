@@ -69,7 +69,7 @@ function ListPopup({ open, title, onClose, children }) {
             exit={{ y: 20, opacity: 0, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            style={{ maxHeight: '50vh', display: 'flex', flexDirection: 'column' }}
+            style={{ maxHeight: '70vh', display: 'flex', flexDirection: 'column' }}
           >
             <h2 style={{ marginBottom: 12, flexShrink: 0 }}>{title}</h2>
             <div style={{ flex: 1, overflowY: 'auto', marginBottom: 16, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
@@ -168,8 +168,7 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
           className="mobile-shortcut-btn"
           onClick={() => setOpenSheet('players')}
         >
-          <span style={{ fontSize: 18 }}>👥</span>
-          <span>Players</span>
+          <span>Active Players</span>
           <span className="mobile-shortcut-badge">{bettors.length}</span>
         </button>
         <button
@@ -177,7 +176,6 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
           className="mobile-shortcut-btn"
           onClick={() => setOpenSheet('winners')}
         >
-          <span style={{ fontSize: 18 }}>🏆</span>
           <span>Past Winners</span>
           <span className="mobile-shortcut-badge">{history.length}</span>
         </button>
