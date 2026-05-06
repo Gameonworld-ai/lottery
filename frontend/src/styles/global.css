@@ -1570,13 +1570,17 @@ body {
     50% { background: rgba(200, 0, 0, 0.5); }
   }
 
-  .number-grid {
+  .digit-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     gap: 6px;
+    justify-items: center;
   }
 
-  .number-tile {
+  .digit-grid .number-tile {
     font-size: 14px;
     border-radius: 10px;
+    max-width: 48px;
+    width: 100%;
   }
 
   .sidebar-desktop {

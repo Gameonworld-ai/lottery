@@ -187,6 +187,7 @@ function GameRoom({ uuid, gameSessionUuid }) {
             pendingNumbers={game.pendingNumbers}
             recentlyPurchased={game.recentlyPurchased}
             onSelect={handleSelect}
+            numberCount={game.state?.numberCount}
           />
         </div>
         <Sidebar

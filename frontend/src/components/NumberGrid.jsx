@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const ALL_NUMBERS = Array.from({ length: 99 }, (_, i) => i + 1);
+
 
 function DigitTile({ digit, selected, disabled, mine, locked, isPending, isFlash, onClick }) {
   const className = [
@@ -88,7 +88,8 @@ function FullNumberTile({ number, mine, locked, isPending, isFlash, onClick }) {
   );
 }
 
-export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurchased, onSelect }) {
+export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurchased, onSelect, numberCount = 50 }) {
+  const ALL_NUMBERS = useMemo(() => Array.from({ length: numberCount }, (_, i) => i + 1), [numberCount]);
   const [tens, setTens] = useState(null);
   const [ones, setOnes] = useState(null);
   const [flashing, setFlashing] = useState(new Set());
@@ -300,7 +301,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
           <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
             Tens
           </div>
-          <div className="number-grid" style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))', marginBottom: 18 }}>
+          <div className="number-grid digit-grid" style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))', marginBottom: 18 }}>
             {DIGITS.map((d) => (
               <DigitTile
                 key={`t-${d}`}
@@ -319,7 +320,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
           <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
             Ones
           </div>
-          <div className="number-grid" style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))' }}>
+          <div className="number-grid digit-grid" style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))' }}>
             {DIGITS.map((d) => (
               <DigitTile
                 key={`o-${d}`}
@@ -334,6 +335,48 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
               />
             ))}
           </div>
+
+          {/* Special 100 tile */}
+          {numberCount >= 100 && (() => {
+            const tile100 = tilesByNumber.get(100);
+            const mine100 = tile100?.purchased && tile100?.owner?.uuid === currentUuid;
+            const locked100 = tile100?.purchased && tile100?.owner?.uuid !== currentUuid;
+            const isPending100 = pendingNumbers?.has(100) ?? false;
+            const isFlash100 = flashing.has(100);
+            const disabled100 = (tile100?.purchased || isPending100);
+            return (
+              <div style={{ marginTop: 14, display: 'flex', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  className={[
+                    'number-tile',
+                    mine100 ? 'mine' : '',
+                    locked100 ? 'locked' : '',
+                    isFlash100 ? 'flash' : '',
+                    isPending100 ? 'pending' : '',
+                  ].filter(Boolean).join(' ')}
+                  disabled={disabled100}
+                  onClick={() => {
+                    if (tile100 && !tile100.purchased && !isPending100) {
+                      onSelect(tile100);
+                    }
+                  }}
+                  style={{
+                    width: 80,
+                    height: 48,
+                    aspectRatio: 'auto',
+                    borderRadius: 14,
+                    fontSize: 18,
+                    fontWeight: 800,
+                    opacity: disabled100 && !mine100 ? 0.45 : 1,
+                    cursor: disabled100 ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <span>100</span>
+                </button>
+              </div>
+            );
+          })()}
         </>
       ) : (
         <>
