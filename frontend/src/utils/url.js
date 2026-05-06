@@ -8,11 +8,12 @@ export function readSessionParams() {
 }
 
 export function formatTime(ms) {
-  if (ms == null || Number.isNaN(ms)) return '--:--';
+  if (ms == null || Number.isNaN(ms)) return '--:--:--';
   const total = Math.max(Math.ceil(ms / 1000), 0);
-  const mm = Math.floor(total / 60).toString().padStart(2, '0');
+  const hh = Math.floor(total / 3600).toString().padStart(2, '0');
+  const mm = Math.floor((total % 3600) / 60).toString().padStart(2, '0');
   const ss = (total % 60).toString().padStart(2, '0');
-  return `${mm}:${ss}`;
+  return `${hh}:${mm}:${ss}`;
 }
 
 export function initials(name) {
