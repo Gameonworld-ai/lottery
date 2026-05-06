@@ -155,7 +155,6 @@ function GameRoom({ uuid, gameSessionUuid }) {
             7
           </div>
           <h1>Connecting…</h1>
-          <p>Joining game session <code>{gameSessionUuid}</code></p>
           <span className="spinner" style={{ borderColor: 'rgba(255,255,255,0.3)', borderTopColor: '#ffffff', width: 24, height: 24 }} />
         </div>
       </div>
