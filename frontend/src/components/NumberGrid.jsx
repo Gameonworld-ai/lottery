@@ -238,14 +238,9 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
 
   return (
     <section className="grid-panel">
-      <div className="grid-header">
-        <h2 className="grid-title">Pick your number</h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div className="legend">
-            <span className="legend-item"><span className="legend-swatch" /> Available</span>
-            <span className="legend-item"><span className="legend-swatch mine" /> Yours</span>
-            <span className="legend-item"><span className="legend-swatch locked" /> Taken</span>
-          </div>
+      <div className="grid-header" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 className="grid-title">Pick your number</h2>
           {/* Toggle */}
           <div
             style={{
@@ -281,11 +276,17 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
             ))}
           </div>
         </div>
+        <div className="legend">
+          <span className="legend-item"><span className="legend-swatch" /> Available</span>
+          <span className="legend-item"><span className="legend-swatch mine" /> Yours</span>
+          <span className="legend-item"><span className="legend-swatch locked" /> Taken</span>
+        </div>
       </div>
 
       {viewMode === 'digit' ? (
         <>
           <div
+            className="digit-preview-number"
             style={{
               textAlign: 'center',
               fontSize: 'clamp(36px, 5vw, 56px)',
@@ -298,7 +299,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
             {previewNumber}
           </div>
 
-          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
+          <div className="digit-section-label" style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
             Tens
           </div>
           <div className="number-grid digit-grid" style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))', marginBottom: 18 }}>
@@ -317,7 +318,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
             ))}
           </div>
 
-          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
+          <div className="digit-section-label" style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
             Ones
           </div>
           <div className="number-grid digit-grid" style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))' }}>
@@ -409,8 +410,8 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
         </>
       )}
 
-      <div style={{ marginTop: 24, paddingTop: 18, borderTop: '1px dashed #e2e8f0' }}>
-        <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 10 }}>
+      <div className="my-numbers-section" style={{ marginTop: 24, paddingTop: 18, borderTop: '1px dashed #e2e8f0' }}>
+        <div className="my-numbers-label" style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 10 }}>
           Your Selected Numbers {myNumbers.length > 0 && <span style={{ color: '#ff3b00' }}>· {myNumbers.length}</span>}
         </div>
         {myNumbers.length === 0 ? (
@@ -422,6 +423,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
             {myNumbers.map((n) => (
               <span
                 key={`mine-${n}`}
+                className="my-number-pill"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

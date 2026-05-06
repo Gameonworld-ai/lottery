@@ -1586,29 +1586,115 @@ body {
   .sidebar-desktop {
     display: none;
   }
+
   .mobile-shortcuts {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 6px;
     position: sticky;
-    bottom: 8px;
+    bottom: 4px;
     z-index: 50;
-    padding: 8px;
+    padding: 6px;
     background: rgba(255, 255, 255, 0.85);
     backdrop-filter: blur(8px);
-    border-radius: 16px;
+    border-radius: 12px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
   }
+
+  .mobile-shortcut-btn {
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+
+  /* ── Compact app shell ── */
+  .app-shell {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  /* ── Compact topbar ── */
+  .topbar {
+    padding: 10px 14px;
+    border-radius: 14px;
+  }
+
+  /* ── Compact hero ── */
   .hero {
-    padding: 14px;
+    padding: 0 !important;
   }
+
+  .hero-main-card {
+    border-radius: 16px !important;
+    padding: 10px 12px !important;
+  }
+
+  /* ── Compact grid panel ── */
   .grid-panel {
-    padding: 14px;
+    padding: 10px 12px;
+    border-radius: 16px;
   }
+
+  .grid-header {
+    margin-bottom: 6px !important;
+    gap: 6px !important;
+  }
+
+  .grid-title {
+    font-size: 16px !important;
+  }
+
+  .legend {
+    gap: 8px;
+    font-size: 10px;
+  }
+
+  .legend-swatch {
+    width: 10px;
+    height: 10px;
+  }
+
+  /* ── Compact digit preview number ── */
+  .digit-preview-number {
+    font-size: clamp(24px, 4vw, 36px) !important;
+    margin: 2px 0 8px !important;
+    letter-spacing: 6px !important;
+  }
+
+  /* ── Compact digit labels (Tens / Ones) ── */
+  .digit-section-label {
+    font-size: 10px !important;
+    margin-bottom: 4px !important;
+    letter-spacing: 1px !important;
+  }
+
+  .digit-grid {
+    margin-bottom: 10px !important;
+  }
+
+  /* ── Compact "Your Selected Numbers" ── */
+  .my-numbers-section {
+    margin-top: 10px !important;
+    padding-top: 8px !important;
+  }
+
+  .my-numbers-label {
+    font-size: 10px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .my-numbers-section .my-number-pill {
+    min-width: 36px;
+    padding: 4px 8px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
   .main-grid {
-    gap: 12px;
+    gap: 8px;
   }
+
   .game-main-col {
-    gap: 12px;
+    gap: 8px;
   }
 }

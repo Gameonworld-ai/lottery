@@ -40,12 +40,13 @@ function WinnerRow({ record, currentUuid, profileImage }) {
             {isYou && <span className="player-tag" style={{ marginLeft: 8 }}>You</span>}
           </span>
           <span style={{ fontSize: 11, color: 'var(--ink-mute)', marginTop: 2 }}>
-            Won ${record.poolAmount}
+            Winning #{record.winningNumber}
           </span>
         </div>
       </div>
-      <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-lime)' }}>
-        #{record.winningNumber}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 14, fontWeight: 800, color: 'var(--accent-lime)', flexShrink: 0 }}>
+        <img src="/Coin G.png" alt="G Coin" style={{ width: 16, height: 16 }} />
+        {record.poolAmount}
       </div>
     </div>
   );
