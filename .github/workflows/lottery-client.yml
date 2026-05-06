@@ -1,4 +1,4 @@
-name: Lottery CI/CD Client v2
+name: Lottery CI/CD Client v3
 
 on:
   push:
@@ -131,7 +131,7 @@ jobs:
             docker run -d \
               --name lottery-client \
               --network gameon-net \
-              -p 5054:80 \
+              -p 5058:80 \
               --restart unless-stopped \
               ${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:latest
 
@@ -178,7 +178,11 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:production
             ${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:prod-${{ github.sha }}
           build-args: |
-            VITE_BACKEND_URL=${{ secrets.VITE_BACKEND_URL }}
+            VITE_API_BASE_URL=${{ secrets.VITE_API_BASE_URL }}
+            VITE_SOCKET_URL=${{ secrets.VITE_SOCKET_URL }}
+            VITE_APP_NAME=${{ secrets.VITE_APP_NAME }}
+            VITE_FRONTEND_SECRET_KEY=${{ secrets.VITE_FRONTEND_SECRET_KEY }}
+            VITE_SOCKET_CORS_ORIGIN=${{ secrets.VITE_SOCKET_CORS_ORIGIN }}
           cache-from: type=registry,ref=${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:buildcache
           cache-to: type=registry,ref=${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:buildcache,mode=max
       

@@ -155,14 +155,15 @@ function GameRoom({ uuid, gameSessionUuid }) {
             7
           </div>
           <h1>Connecting…</h1>
-          <p>Joining game session <code>{gameSessionUuid}</code></p>
           <span className="spinner" style={{ borderColor: 'rgba(255,255,255,0.3)', borderTopColor: '#ffffff', width: 24, height: 24 }} />
         </div>
       </div>
     );
   }
 
-  const didIPlay = (game.state?.numbers || []).some(n => n.purchased && n.owner?.uuid === uuid);
+  const didIPlay = winnerInfo 
+    ? winnerInfo.purchasedUserUuids?.includes(uuid)
+    : (game.state?.numbers || []).some(n => n.purchased && n.owner?.uuid === uuid);
   const amILoser = Boolean(winnerInfo) && didIPlay && winnerInfo?.winner?.uuid !== uuid;
 
   return (
@@ -185,6 +186,7 @@ function GameRoom({ uuid, gameSessionUuid }) {
             pendingNumbers={game.pendingNumbers}
             recentlyPurchased={game.recentlyPurchased}
             onSelect={handleSelect}
+            numberCount={game.state?.numberCount}
           />
         </div>
         <Sidebar

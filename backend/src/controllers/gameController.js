@@ -62,4 +62,30 @@ async function history(req, res) {
   res.json({ status: true, payload: records });
 }
 
-module.exports = { getCurrent, purchase, history };
+async function getStatus(req, res) {
+  const GameState = require('../models/GameState');
+
+  const state = await GameState.findOne({ completed: false }).sort({ createdAt: -1 });
+  if (!state) {
+    return res.status(404).json({ status: false, message: 'No active round found' });
+  }
+
+  const now = Date.now();
+  const deadlineMs = state.deadline ? new Date(state.deadline).getTime() : null;
+  const remainingMs = deadlineMs ? Math.max(deadlineMs - now, 0) : null;
+
+  res.json({
+    status: true,
+    payload: {
+      gameSessionUuid: state.gameSessionUuid,
+      roundId: state.roundId,
+      poolAmount: state.poolAmount,
+      deadline: state.deadline,
+      remainingMs,
+      remainingSeconds: remainingMs != null ? Math.ceil(remainingMs / 1000) : null,
+      timerStarted: state.timerStarted,
+    },
+  });
+}
+
+module.exports = { getCurrent, purchase, history, getStatus };

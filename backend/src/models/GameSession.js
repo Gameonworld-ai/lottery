@@ -13,7 +13,7 @@ const PlayerSchema = new Schema(
 const GameSessionSchema = new Schema(
   {
     gameSessionUuid: { type: String, required: true, unique: true, index: true },
-    name: { type: String, required: true },
+    name: { type: String },
     gameStateId: { type: Schema.Types.ObjectId, ref: 'GameState' },
     players: { type: [PlayerSchema], default: [] },
     status: {

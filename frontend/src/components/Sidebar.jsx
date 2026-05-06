@@ -1,15 +1,27 @@
 import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { initials } from '../utils/url';
 import { getHistory } from '../services/api';
 
-function PlayerRow({ player, isYou }) {
+function PlayerRow({ player, isYou, purchasedNumbers }) {
   return (
-    <div className={`player-row ${isYou ? 'you' : ''}`}>
-      <div className="player-avatar">
-        {player.profileImage ? <img src={player.profileImage} alt={player.name} /> : initials(player.name)}
+    <div className={`player-row ${isYou ? 'you' : ''}`} style={{ flexWrap: 'wrap', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+        <div className="player-avatar">
+          {player.profileImage ? <img src={player.profileImage} alt={player.name} /> : initials(player.name)}
+        </div>
+        <div className="player-name">{player.name || 'Player'}</div>
+        {isYou && <span className="player-tag">You</span>}
       </div>
-      <div className="player-name">{player.name || 'Player'}</div>
-      {isYou && <span className="player-tag">You</span>}
+      {purchasedNumbers && purchasedNumbers.length > 0 && (
+        <div className="player-numbers">
+          {purchasedNumbers.map((num) => (
+            <span key={num} className="player-number-pill">
+              {String(num).padStart(2, '0')}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -23,21 +35,60 @@ function WinnerRow({ record, currentUuid, profileImage }) {
           {profileImage ? <img src={profileImage} alt={record.winnerName} /> : initials(record.winnerName)}
         </div>
         <div className="player-name" style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{record.winnerName || 'Unknown'}</span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {record.winnerName || 'Unknown'}
+            {isYou && <span className="player-tag" style={{ marginLeft: 8 }}>You</span>}
+          </span>
           <span style={{ fontSize: 11, color: 'var(--ink-mute)', marginTop: 2 }}>
-            Won ${record.poolAmount}
+            Winning #{record.winningNumber}
           </span>
         </div>
       </div>
-      <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-lime)' }}>
-        #{record.winningNumber}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 14, fontWeight: 800, color: 'var(--accent-lime)', flexShrink: 0 }}>
+        <img src="/Coin G.png" alt="G Coin" style={{ width: 16, height: 16 }} />
+        {record.poolAmount}
       </div>
     </div>
   );
 }
 
+function ListPopup({ open, title, onClose, children }) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="modal-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+        >
+          <motion.div
+            className="modal"
+            initial={{ y: 30, opacity: 0, scale: 0.96 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 20, opacity: 0, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxHeight: '70vh', display: 'flex', flexDirection: 'column' }}
+          >
+            <h2 style={{ marginBottom: 12, flexShrink: 0 }}>{title}</h2>
+            <div style={{ flex: 1, overflowY: 'auto', marginBottom: 16, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+              {children}
+            </div>
+            <div className="modal-actions" style={{ justifyContent: 'flex-end', flexShrink: 0 }}>
+              <button className="btn btn-ghost" onClick={onClose}>Close</button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
   const [history, setHistory] = useState([]);
+  const [openSheet, setOpenSheet] = useState(null);
 
   useEffect(() => {
     if (!gameSessionUuid) return;
@@ -52,39 +103,100 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
   });
 
   const bettorsMap = new Map();
+  const numbersByUser = new Map();
   (numbers || []).forEach(n => {
     if (n.purchased && n.owner) {
-      const enrichedOwner = { ...n.owner, profileImage: playerMap.get(n.owner.uuid)?.profileImage };
-      bettorsMap.set(n.owner.uuid, enrichedOwner);
+      const uuid = n.owner.uuid;
+      const enrichedOwner = { ...n.owner, profileImage: playerMap.get(uuid)?.profileImage };
+      bettorsMap.set(uuid, enrichedOwner);
+      if (!numbersByUser.has(uuid)) numbersByUser.set(uuid, []);
+      numbersByUser.get(uuid).push(Number(n.number));
     }
   });
+  // Sort each user's numbers
+  numbersByUser.forEach((nums) => nums.sort((a, b) => a - b));
   const bettors = Array.from(bettorsMap.values());
 
+  const playersListNode = (
+    <div className="players-list">
+      {bettors.map((p) => (
+        <PlayerRow
+          key={p.uuid}
+          player={p}
+          isYou={p.uuid === user?.uuid}
+          purchasedNumbers={numbersByUser.get(p.uuid)}
+        />
+      ))}
+      {bettors.length === 0 && (
+        <div className="muted" style={{ fontSize: 13, color: 'var(--ink-mute)' }}>No bets placed yet</div>
+      )}
+    </div>
+  );
+
+  const winnersListNode = (
+    <div className="players-list">
+      {history.map((record) => (
+        <WinnerRow
+          key={record._id || record.roundId}
+          record={record}
+          currentUuid={user?.uuid}
+          profileImage={playerMap.get(record.winnerUuid)?.profileImage}
+        />
+      ))}
+      {history.length === 0 && (
+        <div className="muted" style={{ fontSize: 13, color: 'var(--ink-mute)' }}>No past winners yet</div>
+      )}
+    </div>
+  );
+
   return (
-    <aside className="sidebar">
-      <div className="panel">
-        <div className="panel-title">Active Players · {bettors.length}</div>
-        <div className="players-list">
-          {bettors.map((p) => (
-            <PlayerRow key={p.uuid} player={p} isYou={p.uuid === user?.uuid} />
-          ))}
-          {bettors.length === 0 && (
-            <div className="muted" style={{ fontSize: 13, color: 'var(--ink-mute)' }}>No bets placed yet</div>
-          )}
+    <>
+      <aside className="sidebar sidebar-desktop">
+        <div className="panel">
+          <div className="panel-title">Active Players · {bettors.length}</div>
+          {playersListNode}
         </div>
+
+        <div className="panel">
+          <div className="panel-title">Past Winners</div>
+          {winnersListNode}
+        </div>
+      </aside>
+
+      <div className="mobile-shortcuts">
+        <button
+          type="button"
+          className="mobile-shortcut-btn"
+          onClick={() => setOpenSheet('players')}
+        >
+          <span>Active Players</span>
+          <span className="mobile-shortcut-badge">{bettors.length}</span>
+        </button>
+        <button
+          type="button"
+          className="mobile-shortcut-btn"
+          onClick={() => setOpenSheet('winners')}
+        >
+          <span>Past Winners</span>
+          <span className="mobile-shortcut-badge">{history.length}</span>
+        </button>
       </div>
 
-      <div className="panel">
-        <div className="panel-title">Past Winners</div>
-        <div className="players-list">
-          {history.map((record) => (
-            <WinnerRow key={record._id || record.roundId} record={record} currentUuid={user?.uuid} profileImage={playerMap.get(record.winnerUuid)?.profileImage} />
-          ))}
-          {history.length === 0 && (
-            <div className="muted" style={{ fontSize: 13, color: 'var(--ink-mute)' }}>No past winners yet</div>
-          )}
-        </div>
-      </div>
-    </aside>
+      <ListPopup
+        open={openSheet === 'players'}
+        title={`Active Players · ${bettors.length}`}
+        onClose={() => setOpenSheet(null)}
+      >
+        {playersListNode}
+      </ListPopup>
+
+      <ListPopup
+        open={openSheet === 'winners'}
+        title="Past Winners"
+        onClose={() => setOpenSheet(null)}
+      >
+        {winnersListNode}
+      </ListPopup>
+    </>
   );
 }

@@ -431,6 +431,22 @@ input {
   padding-right: 4px;
 }
 
+.modal .players-list {
+  max-height: none;
+  overflow-y: visible;
+  padding-right: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.modal .players-list::-webkit-scrollbar {
+  display: none;
+}
+
+.modal > div[style*="overflow-y"]::-webkit-scrollbar {
+  display: none;
+}
+
 .player-row {
   display: flex;
   align-items: center;
@@ -445,6 +461,28 @@ input {
 .player-row.you {
   border-color: rgba(255, 140, 0, 0.4);
   background: rgba(255, 140, 0, 0.08);
+}
+
+/* Player rows inside the popup modal need dark text since .modal forces white */
+.modal .player-row {
+  color: var(--ink);
+  background: #ffffff;
+  border-color: var(--glass-border);
+}
+
+.modal .player-row .player-name,
+.modal .player-row .player-name span {
+  color: var(--ink);
+}
+
+.modal .player-row.you {
+  background: #ffffff;
+  border-color: var(--glass-border);
+  box-shadow: none;
+}
+
+.modal .muted {
+  color: rgba(255, 255, 255, 0.85) !important;
 }
 
 .player-avatar {
@@ -484,6 +522,53 @@ input {
   text-transform: uppercase;
   letter-spacing: 1.5px;
   font-weight: 600;
+}
+
+/* player purchased numbers */
+.player-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: 100%;
+  padding-left: 44px; /* align with player name (avatar 34px + gap 10px) */
+}
+
+.player-number-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #ff7a18, #ff3b00);
+  color: #ffffff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(255, 59, 0, 0.2);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.player-number-pill:hover {
+  transform: translateY(-1px) scale(1.08);
+  box-shadow: 0 4px 12px rgba(255, 59, 0, 0.35);
+}
+
+/* Inside modal: orange pills visible on the white player-row card */
+.modal .player-number-pill {
+  background: linear-gradient(135deg, #ff7a18, #ff3b00);
+  box-shadow: 0 2px 8px rgba(255, 59, 0, 0.25);
+  border: none;
+  color: #ffffff;
+  font-size: 12px;
+  min-width: 34px;
+  padding: 4px 9px;
+  text-shadow: none;
+}
+
+.modal .player-numbers {
+  padding-left: 44px;
 }
 
 /* ====== NUMBER GRID ====== */
@@ -559,6 +644,13 @@ input {
 
 @media (max-width: 420px) {
   .number-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+}
+
+@media (hover: none) {
+  .number-tile:hover:not(.locked):not(.mine):not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
 }
 
 .number-tile {
@@ -1334,5 +1426,275 @@ body {
 @media (max-width: 720px) {
   .online-chip {
     display: none !important;
+  }
+}
+
+/* ====== MOBILE SHORTCUTS ====== */
+.mobile-shortcuts {
+  display: none;
+}
+
+.mobile-shortcut-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mobile-shortcut-btn:active {
+  transform: translateY(1px);
+}
+
+.mobile-shortcut-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff7a18, #ff3b00);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ====== MOBILE INLINE STATS ====== */
+.hero-mobile-inline {
+  display: none; /* hidden on desktop */
+}
+
+.hero-side-cards {
+  flex-direction: column;
+}
+
+@media (max-width: 1023px) {
+  .hero-main-card {
+    flex-direction: column !important;
+    padding: 16px !important;
+    gap: 0 !important;
+  }
+
+  /* Hide the big pool display on mobile */
+  .pool-content-wrapper {
+    display: none !important;
+  }
+
+  /* Hide the separate side cards on mobile */
+  .hero-side-cards {
+    display: none !important;
+  }
+
+  /* Show the compact inline bar */
+  .hero-mobile-inline {
+    display: flex !important;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 0;
+    width: 100%;
+    padding: 6px 4px;
+  }
+
+  .hero-mobile-stat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 2px;
+  }
+
+  .hero-mobile-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.75);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .hero-mobile-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+  }
+
+  .hero-mobile-divider {
+    width: 1px;
+    background: rgba(255, 255, 255, 0.25);
+    align-self: stretch;
+    margin: 4px 0;
+  }
+
+  .hero-mobile-timer-bar {
+    width: 100%;
+    height: 3px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.2);
+    margin-top: 3px;
+    overflow: hidden;
+  }
+
+  .hero-mobile-timer-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: #c7ff5f;
+    transition: width 1s linear;
+  }
+
+  .danger-text {
+    color: #ffffff !important;
+  }
+
+  /* Danger state: give the time stat a contrasting bg pill */
+  .hero-mobile-stat.danger-active {
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 10px;
+    padding: 6px 8px;
+    animation: danger-pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes danger-pulse {
+    0%, 100% { background: rgba(0, 0, 0, 0.35); }
+    50% { background: rgba(200, 0, 0, 0.5); }
+  }
+
+  .digit-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 6px;
+    justify-items: center;
+  }
+
+  .digit-grid .number-tile {
+    font-size: 14px;
+    border-radius: 10px;
+    max-width: 48px;
+    width: 100%;
+  }
+
+  .sidebar-desktop {
+    display: none;
+  }
+
+  .mobile-shortcuts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    position: sticky;
+    bottom: 4px;
+    z-index: 50;
+    padding: 6px;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(8px);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  }
+
+  .mobile-shortcut-btn {
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+
+  /* ── Compact app shell ── */
+  .app-shell {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  /* ── Compact topbar ── */
+  .topbar {
+    padding: 10px 14px;
+    border-radius: 14px;
+  }
+
+  /* ── Compact hero ── */
+  .hero {
+    padding: 0 !important;
+  }
+
+  .hero-main-card {
+    border-radius: 16px !important;
+    padding: 10px 12px !important;
+  }
+
+  /* ── Compact grid panel ── */
+  .grid-panel {
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+
+  .grid-header {
+    margin-bottom: 6px !important;
+    gap: 6px !important;
+  }
+
+  .grid-title {
+    font-size: 16px !important;
+  }
+
+  .legend {
+    gap: 8px;
+    font-size: 10px;
+  }
+
+  .legend-swatch {
+    width: 10px;
+    height: 10px;
+  }
+
+  /* ── Compact digit preview number ── */
+  .digit-preview-number {
+    font-size: clamp(24px, 4vw, 36px) !important;
+    margin: 2px 0 8px !important;
+    letter-spacing: 6px !important;
+  }
+
+  /* ── Compact digit labels (Tens / Ones) ── */
+  .digit-section-label {
+    font-size: 10px !important;
+    margin-bottom: 4px !important;
+    letter-spacing: 1px !important;
+  }
+
+  .digit-grid {
+    margin-bottom: 10px !important;
+  }
+
+  /* ── Compact "Your Selected Numbers" ── */
+  .my-numbers-section {
+    margin-top: 10px !important;
+    padding-top: 8px !important;
+  }
+
+  .my-numbers-label {
+    font-size: 10px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .my-numbers-section .my-number-pill {
+    min-width: 36px;
+    padding: 4px 8px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
+  .main-grid {
+    gap: 8px;
+  }
+
+  .game-main-col {
+    gap: 8px;
   }
 }

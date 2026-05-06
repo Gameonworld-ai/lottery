@@ -23,7 +23,7 @@ function buildGridState(state) {
   const taken = new Map();
   for (const p of state.purchasedNumbers) taken.set(p.number, p);
   const numbers = [];
-  for (let n = 1; n <= config.game.numberCount; n += 1) {
+  for (let n = 0; n < config.game.numberCount; n += 1) {
     const purchase = taken.get(n);
     numbers.push({
       number: n,
@@ -65,12 +65,6 @@ function normalizePlayers(players = []) {
 }
 
 async function createRoomV2({ room, players = [] }) {
-  if (!room?.name || !room?.gameSessionUuid) {
-    const err = new Error('room.name and room.gameSessionUuid are required');
-    err.status = 400;
-    throw err;
-  }
-
   const incomingPlayers = normalizePlayers(players);
 
   // Idempotent on gameSessionUuid: if the session already exists, merge any
@@ -181,10 +175,10 @@ async function purchaseNumber({ gameSessionUuid, userUuid, number, io }) {
   const numericNumber = Number(number);
   if (
     !Number.isInteger(numericNumber) ||
-    numericNumber < 1 ||
-    numericNumber > config.game.numberCount
+    numericNumber < 0 ||
+    numericNumber >= config.game.numberCount
   ) {
-    const err = new Error(`Number must be between 1 and ${config.game.numberCount}`);
+    const err = new Error(`Number must be between 0 and ${config.game.numberCount - 1}`);
     err.status = 400;
     throw err;
   }
@@ -308,12 +302,12 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
 
       const bettorUuids = Object.keys(userBets);
       if (bettorUuids.length === 1) {
-        await walletService.updateUserCoinAction(bettorUuids[0], 'WON', 0, state.roundId);
+        await walletService.updateUserCoinAction(bettorUuids[0], 'WIN', 0, state.roundId);
       } else {
         for (const [uuid, betAmount] of Object.entries(userBets)) {
           if (uuid === winner.uuid) {
             const amountWon = state.poolAmount - betAmount;
-            await walletService.updateUserCoinAction(uuid, 'WON', amountWon, state.roundId);
+            await walletService.updateUserCoinAction(uuid, 'WIN', amountWon, state.roundId);
           } else {
             await walletService.updateUserCoinAction(uuid, 'CAPTURE', betAmount, state.roundId);
           }
@@ -360,6 +354,7 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
       winningNumber,
       poolAmount: state.poolAmount,
       roundId: state.roundId,
+      purchasedUserUuids: state.purchasedNumbers.map((n) => n.userUuid),
     });
 
     setTimeout(async () => {
