@@ -23,7 +23,7 @@ function buildGridState(state) {
   const taken = new Map();
   for (const p of state.purchasedNumbers) taken.set(p.number, p);
   const numbers = [];
-  for (let n = 1; n <= config.game.numberCount; n += 1) {
+  for (let n = 0; n < config.game.numberCount; n += 1) {
     const purchase = taken.get(n);
     numbers.push({
       number: n,
@@ -175,10 +175,10 @@ async function purchaseNumber({ gameSessionUuid, userUuid, number, io }) {
   const numericNumber = Number(number);
   if (
     !Number.isInteger(numericNumber) ||
-    numericNumber < 1 ||
-    numericNumber > config.game.numberCount
+    numericNumber < 0 ||
+    numericNumber >= config.game.numberCount
   ) {
-    const err = new Error(`Number must be between 1 and ${config.game.numberCount}`);
+    const err = new Error(`Number must be between 0 and ${config.game.numberCount - 1}`);
     err.status = 400;
     throw err;
   }
