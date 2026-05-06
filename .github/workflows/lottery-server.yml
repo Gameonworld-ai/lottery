@@ -1,4 +1,4 @@
-name: Lottery Game Server CI/CD Server v4
+name: Lottery Game Server CI/CD Server v1
 
 on:
   push:
