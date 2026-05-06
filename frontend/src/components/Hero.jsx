@@ -46,7 +46,7 @@ function MobileInlineStats({ pool, remainingMs, intervalMs, started, purchased, 
         <span className="hero-mobile-value">${pool ?? 0}</span>
       </div>
       <div className="hero-mobile-divider" />
-      <div className="hero-mobile-stat">
+      <div className={`hero-mobile-stat ${danger ? 'danger-active' : ''}`}>
         <span className={`hero-mobile-label ${danger ? 'danger-text' : ''}`}>Time Left</span>
         <span className={`hero-mobile-value ${danger ? 'danger-text' : ''}`}>{display}</span>
         <div className="hero-mobile-timer-bar">

@@ -1554,7 +1554,20 @@ body {
   }
 
   .danger-text {
-    color: #ff3b30 !important;
+    color: #ffffff !important;
+  }
+
+  /* Danger state: give the time stat a contrasting bg pill */
+  .hero-mobile-stat.danger-active {
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 10px;
+    padding: 6px 8px;
+    animation: danger-pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes danger-pulse {
+    0%, 100% { background: rgba(0, 0, 0, 0.35); }
+    50% { background: rgba(200, 0, 0, 0.5); }
   }
 
   .number-grid {
