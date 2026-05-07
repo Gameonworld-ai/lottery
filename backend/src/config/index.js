@@ -39,6 +39,7 @@ const config = {
     'https://app.gameonworld.ai',
     'https://gameonworld.ai',
     'https://dev.gameonworld.ai',
+    'http://localhost:3000',
     ...(process.env.SOCKET_IO_CORS_ORIGIN ? process.env.SOCKET_IO_CORS_ORIGIN.split(',') : []),
   ],
 
