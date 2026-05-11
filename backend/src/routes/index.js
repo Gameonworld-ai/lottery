@@ -24,6 +24,7 @@ router.get('/health', (req, res) =>
 // Public routes
 router.post('/createRoomV2', asyncHandler(roomController.createRoomV2));
 router.get('/game/status', asyncHandler(gameController.getStatus));
+router.get('/game/top-winner', asyncHandler(gameController.getTopWinner));
 
 // All routes below require a valid HMAC-SHA256 frontend signature
 router.use(verifyFrontendSignature);

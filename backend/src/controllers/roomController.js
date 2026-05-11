@@ -5,6 +5,7 @@ async function createRoomV2(req, res) {
     const result = await gameService.createRoomV2({
       room: req.body?.room,
       players: req.body?.players || [],
+      io: req.app.get('io'),
     });
     res.status(200).json({
       status: true,

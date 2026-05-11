@@ -88,4 +88,24 @@ async function getStatus(req, res) {
   });
 }
 
-module.exports = { getCurrent, purchase, history, getStatus };
+async function getTopWinner(req, res) {
+  const record = await GameHistory.findOne({ winnerUuid: { $ne: null } })
+    .sort({ poolAmount: -1, completedAt: -1 });
+  if (!record) {
+    return res.status(404).json({ status: false, message: 'No winners yet' });
+  }
+  res.json({
+    status: true,
+    payload: {
+      winnerUuid: record.winnerUuid,
+      winnerName: record.winnerName,
+      winningNumber: record.winningNumber,
+      poolAmount: record.poolAmount,
+      roundId: record.roundId,
+      gameSessionUuid: record.gameSessionUuid,
+      completedAt: record.completedAt,
+    },
+  });
+}
+
+module.exports = { getCurrent, purchase, history, getStatus, getTopWinner };
