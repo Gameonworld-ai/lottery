@@ -35,6 +35,25 @@ function buildGridState(state) {
   return numbers;
 }
 
+async function createRoundState(gameSessionUuid, io) {
+  const deadline = new Date(Date.now() + config.game.intervalMs);
+  const state = await GameState.create({
+    gameSessionUuid,
+    roundId: uuidv4(),
+    purchasedNumbers: [],
+    deadline,
+    sessionStartTime: new Date(),
+    poolAmount: 0,
+    timerStarted: true,
+    completed: false,
+  });
+  if (io) {
+    scheduleSessionTimer({ gameSessionUuid, deadline: state.deadline, io });
+    startBroadcastTicker({ gameSessionUuid, io });
+  }
+  return state;
+}
+
 function buildPublicState(session, state) {
   return {
     gameSessionUuid: session.gameSessionUuid,
@@ -64,7 +83,7 @@ function normalizePlayers(players = []) {
     }));
 }
 
-async function createRoomV2({ room, players = [] }) {
+async function createRoomV2({ room, players = [], io }) {
   const incomingPlayers = normalizePlayers(players);
 
   // Idempotent on gameSessionUuid: if the session already exists, merge any
@@ -86,18 +105,18 @@ async function createRoomV2({ room, players = [] }) {
       completed: false,
     }).sort({ createdAt: -1 });
     if (!state) {
-      state = await GameState.create({
-        gameSessionUuid: existing.gameSessionUuid,
-        roundId: uuidv4(),
-        purchasedNumbers: [],
-        deadline: null,
-        sessionStartTime: new Date(),
-        poolAmount: 0,
-        timerStarted: false,
-        completed: false,
-      });
+      state = await createRoundState(existing.gameSessionUuid, io);
       existing.gameStateId = state._id;
       await existing.save();
+    } else if (!state.timerStarted && io) {
+      const deadline = new Date(Date.now() + config.game.intervalMs);
+      state = await GameState.findByIdAndUpdate(
+        state._id,
+        { $set: { timerStarted: true, deadline, sessionStartTime: new Date() } },
+        { new: true }
+      );
+      scheduleSessionTimer({ gameSessionUuid: existing.gameSessionUuid, deadline, io });
+      startBroadcastTicker({ gameSessionUuid: existing.gameSessionUuid, io });
     }
 
     return {
@@ -119,16 +138,7 @@ async function createRoomV2({ room, players = [] }) {
     status: 'active',
   });
 
-  const state = await GameState.create({
-    gameSessionUuid: session.gameSessionUuid,
-    roundId: uuidv4(),
-    purchasedNumbers: [],
-    deadline: null,
-    sessionStartTime: new Date(),
-    poolAmount: 0,
-    timerStarted: false,
-    completed: false,
-  });
+  const state = await createRoundState(session.gameSessionUuid, io);
 
   session.gameStateId = state._id;
   await session.save();
@@ -244,29 +254,13 @@ async function purchaseNumber({ gameSessionUuid, userUuid, number, io }) {
     $inc: { poolAmount: config.game.numberPrice },
   };
 
-  let timerJustStarted = false;
-  if (!state.timerStarted) {
-    update.$set = {
-      timerStarted: true,
-      sessionStartTime: new Date(),
-      deadline: new Date(Date.now() + config.game.intervalMs),
-    };
-    timerJustStarted = true;
-  }
-
   const updatedState = await GameState.findByIdAndUpdate(state._id, update, { new: true });
-
-  if (timerJustStarted && io) {
-    scheduleSessionTimer({ gameSessionUuid, deadline: updatedState.deadline, io });
-    startBroadcastTicker({ gameSessionUuid, io });
-  }
 
   return {
     state: updatedState,
     session,
     purchase: purchaseRecord,
     balance: debitResult.balance,
-    timerStarted: timerJustStarted,
   };
 }
 
@@ -333,16 +327,10 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
   state.completed = true;
   await state.save();
 
-  const newState = await GameState.create({
-    gameSessionUuid,
-    roundId: uuidv4(),
-    purchasedNumbers: [],
-    deadline: null,
-    sessionStartTime: new Date(),
-    poolAmount: 0,
-    timerStarted: false,
-    completed: false,
-  });
+  stopSessionTimer(gameSessionUuid);
+  stopBroadcastTicker(gameSessionUuid);
+
+  const newState = await createRoundState(gameSessionUuid, io);
 
   session.gameStateId = newState._id;
   await session.save();
@@ -363,9 +351,6 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
       io.to(room).emit('game:reset', buildPublicState(fresh.session, fresh.state));
     }, 5000);
   }
-
-  stopSessionTimer(gameSessionUuid);
-  stopBroadcastTicker(gameSessionUuid);
 
   return { winner, winningNumber, poolAmount: state.poolAmount };
 }
@@ -421,24 +406,28 @@ function stopBroadcastTicker(gameSessionUuid) {
 }
 
 async function rehydrateTimers(io) {
-  const activeStates = await GameState.find({ completed: false, timerStarted: true });
+  const activeStates = await GameState.find({ completed: false });
   for (const state of activeStates) {
-    if (!state.deadline) continue;
-    const ms = new Date(state.deadline).getTime() - Date.now();
-    if (ms <= 0) {
-      pickWinnerAndComplete({ gameSessionUuid: state.gameSessionUuid, io }).catch((err) =>
-        console.error('[gameService] rehydrate winner failed', err)
-      );
-    } else {
-      scheduleSessionTimer({
-        gameSessionUuid: state.gameSessionUuid,
-        deadline: state.deadline,
-        io,
+    if (!state.timerStarted || !state.deadline) {
+      const deadline = new Date(Date.now() + config.game.intervalMs);
+      await GameState.findByIdAndUpdate(state._id, {
+        $set: { timerStarted: true, deadline, sessionStartTime: new Date() },
       });
+      scheduleSessionTimer({ gameSessionUuid: state.gameSessionUuid, deadline, io });
       startBroadcastTicker({ gameSessionUuid: state.gameSessionUuid, io });
+    } else {
+      const ms = new Date(state.deadline).getTime() - Date.now();
+      if (ms <= 0) {
+        pickWinnerAndComplete({ gameSessionUuid: state.gameSessionUuid, io }).catch((err) =>
+          console.error('[gameService] rehydrate winner failed', err)
+        );
+      } else {
+        scheduleSessionTimer({ gameSessionUuid: state.gameSessionUuid, deadline: state.deadline, io });
+        startBroadcastTicker({ gameSessionUuid: state.gameSessionUuid, io });
+      }
     }
   }
-  console.log(`[gameService] rehydrated ${activeStates.length} active timer(s)`);
+  console.log(`[gameService] rehydrated ${activeStates.length} active round(s)`);
 }
 
 async function addPlayerToSession({ gameSessionUuid, player }) {
