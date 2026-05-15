@@ -93,7 +93,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
   const [tens, setTens] = useState(null);
   const [ones, setOnes] = useState(null);
   const [flashing, setFlashing] = useState(new Set());
-  const [viewMode, setViewMode] = useState('digit');
+  const [viewMode, setViewMode] = useState('all'); // default changed to 'all'; restore to 'digit' to re-enable digit view
   const selectionTimerRef = useRef(null);
 
   useEffect(() => () => clearTimeout(selectionTimerRef.current), []);
@@ -241,7 +241,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
       <div className="grid-header" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 className="grid-title">Pick your number</h2>
-          {/* Toggle */}
+          {/* Toggle — uncomment to re-enable digit/all view switcher
           <div
             style={{
               display: 'flex',
@@ -275,6 +275,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
               </button>
             ))}
           </div>
+          */}
         </div>
         <div className="legend">
           <span className="legend-item"><span className="legend-swatch" /> Available</span>
