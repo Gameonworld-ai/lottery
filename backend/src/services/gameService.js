@@ -229,7 +229,14 @@ async function purchaseNumber({ gameSessionUuid, userUuid, number, io }) {
         payload
       );
     } catch (apiErr) {
-      console.error('[gameService] game-session/create-user-game-sessionv2 API call failed:', apiErr.message);
+      console.error('[gameService] game-session/create-user-game-sessionv2 API call failed:', {
+        message: apiErr.message,
+        status: apiErr.response?.status,
+        statusText: apiErr.response?.statusText,
+        data: apiErr.response?.data,
+        requestPayload: payload,
+        url: `${config.gameonBackendUrl}/api/sdk/v1/game-session/create-user-game-sessionv2`,
+      });
     }
   } catch (e) {
     await walletService.credit(userUuid, config.game.numberPrice, {
