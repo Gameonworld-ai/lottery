@@ -239,6 +239,16 @@ async function purchaseNumber({ gameSessionUuid, userUuid, number, io }) {
       });
     }
   } catch (e) {
+    console.error('[gameService] purchase failed, rolling back debit:', {
+      message: e.message,
+      code: e.code,
+      name: e.name,
+      keyValue: e.keyValue,
+      gameSessionUuid,
+      roundId: state.roundId,
+      number: numericNumber,
+      userUuid,
+    });
     await walletService.credit(userUuid, config.game.numberPrice, {
       gameSessionUuid,
       roundId: state.roundId,
