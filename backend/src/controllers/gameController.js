@@ -1,5 +1,6 @@
 const gameService = require('../services/gameService');
 const GameHistory = require('../models/GameHistory');
+const GameSession = require('../models/GameSession');
 
 async function getCurrent(req, res) {
   const { gameSessionUuid } = req.query;
@@ -94,11 +95,19 @@ async function getTopWinner(req, res) {
   if (!record) {
     return res.status(404).json({ status: false, message: 'No winners yet' });
   }
+
+  const session = await GameSession.findOne(
+    { gameSessionUuid: record.gameSessionUuid, 'players.uuid': record.winnerUuid },
+    { 'players.$': 1 }
+  );
+  const profileImage = session?.players?.[0]?.profileImage || '';
+
   res.json({
     status: true,
     payload: {
       winnerUuid: record.winnerUuid,
       winnerName: record.winnerName,
+      profileImage,
       winningNumber: record.winningNumber,
       poolAmount: record.poolAmount,
       roundId: record.roundId,
