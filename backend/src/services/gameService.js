@@ -155,6 +155,14 @@ async function createRoomV2({ room, players = [], io }) {
   };
 }
 
+async function getLatestActiveState() {
+  const state = await GameState.findOne({ completed: false }).sort({ createdAt: -1 });
+  if (!state) return null;
+  const session = await GameSession.findOne({ gameSessionUuid: state.gameSessionUuid });
+  if (!session) return null;
+  return { session, state };
+}
+
 async function getActiveStateBySessionUuid(gameSessionUuid) {
   const session = await GameSession.findOne({ gameSessionUuid });
   if (!session) return null;
@@ -473,6 +481,7 @@ async function addPlayerToSession({ gameSessionUuid, player }) {
 module.exports = {
   createRoomV2,
   getActiveStateBySessionUuid,
+  getLatestActiveState,
   purchaseNumber,
   pickWinnerAndComplete,
   scheduleSessionTimer,

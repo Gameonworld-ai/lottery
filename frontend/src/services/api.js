@@ -31,6 +31,11 @@ export async function getCurrentGame(gameSessionUuid) {
   return data?.payload || null;
 }
 
+export async function getLatestGame() {
+  const { data } = await api.get('/game/latest');
+  return data?.payload || null;
+}
+
 export async function createRoom(payload) {
   const { data } = await api.post('/createRoomV2', payload);
   return data;

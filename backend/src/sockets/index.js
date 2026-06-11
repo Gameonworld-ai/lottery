@@ -85,6 +85,46 @@ function attachSocket(httpServer) {
       }
     });
 
+    // Spectator join: receives live room broadcasts (game:update, game:timer,
+    // game:winner, game:reset) without being a registered player. Spectators
+    // are excluded from the connection count and player:joined/left events.
+    socket.on('session:watch', async (payload, ack) => {
+      try {
+        const { gameSessionUuid } = payload || {};
+        if (!gameSessionUuid) {
+          if (ack) ack({ status: false, message: 'gameSessionUuid is required' });
+          return;
+        }
+        const found = await gameService.getActiveStateBySessionUuid(gameSessionUuid);
+        if (!found) {
+          socket.emit('session:not_found', { gameSessionUuid });
+          if (ack) ack({ status: false, message: 'session_not_found' });
+          return;
+        }
+
+        socket.join(`game_session_${gameSessionUuid}`);
+        const publicState = gameService.buildPublicState(found.session, found.state);
+
+        if (found.state.deadline) {
+          const remainingMs = Math.max(
+            new Date(found.state.deadline).getTime() - Date.now(),
+            0
+          );
+          socket.emit('game:timer', {
+            gameSessionUuid,
+            deadline: found.state.deadline,
+            remainingMs,
+            remainingSeconds: Math.ceil(remainingMs / 1000),
+          });
+        }
+
+        if (ack) ack({ status: true, state: publicState });
+      } catch (err) {
+        console.error('[socket] session:watch error', err);
+        if (ack) ack({ status: false, message: err.message });
+      }
+    });
+
     socket.on('purchase:request', async (payload, ack) => {
       try {
         const { uuid, gameSessionUuid, number } = payload || {};

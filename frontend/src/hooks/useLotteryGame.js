@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSocket } from '../services/socket';
-import { getCurrentGame, getWalletBalance } from '../services/api';
+import { getCurrentGame, getLatestGame, getWalletBalance } from '../services/api';
 
-export function useLotteryGame({ uuid, gameSessionUuid, onWinner, onPurchaseError, onPurchaseSuccess, onSessionMissing, onPlayerJoined }) {
+export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWinner, onPurchaseError, onPurchaseSuccess, onSessionMissing, onPlayerJoined }) {
   const [connected, setConnected] = useState(false);
   const [state, setState] = useState(null);
   const [remainingMs, setRemainingMs] = useState(null);
@@ -35,13 +35,25 @@ export function useLotteryGame({ uuid, gameSessionUuid, onWinner, onPurchaseErro
   }, [uuid]);
 
   useEffect(() => {
-    if (!uuid || !gameSessionUuid) return undefined;
+    if (!spectator && (!uuid || !gameSessionUuid)) return undefined;
 
     const socket = getSocket();
     let cancelled = false;
+    // In spectator mode the session uuid is discovered from /game/latest.
+    const watchTarget = { current: gameSessionUuid || null };
+
+    const watchSession = (sid) => {
+      socket.emit('session:watch', { gameSessionUuid: sid }, (resp) => {
+        if (resp?.status && resp.state && !cancelled) setState(resp.state);
+      });
+    };
 
     const handleConnect = () => {
       setConnected(true);
+      if (spectator) {
+        if (watchTarget.current) watchSession(watchTarget.current);
+        return;
+      }
       socket.emit(
         'session:join',
         { uuid, gameSessionUuid },
@@ -119,13 +131,36 @@ export function useLotteryGame({ uuid, gameSessionUuid, onWinner, onPurchaseErro
     if (!socket.connected) socket.connect();
     else handleConnect();
 
-    getCurrentGame(gameSessionUuid)
-      .then((s) => { if (s && !cancelled) setState((prev) => prev || s); })
-      .catch(() => {});
-    refreshBalance();
+    let retryId = null;
+    if (spectator) {
+      const fetchLatest = () => {
+        if (watchTarget.current) {
+          if (retryId) { clearInterval(retryId); retryId = null; }
+          return;
+        }
+        getLatestGame()
+          .then((s) => {
+            if (!s || cancelled) return;
+            if (retryId) { clearInterval(retryId); retryId = null; }
+            watchTarget.current = s.gameSessionUuid;
+            setState((prev) => prev || s);
+            if (socket.connected) watchSession(s.gameSessionUuid);
+          })
+          .catch(() => {});
+      };
+      fetchLatest();
+      // No active round yet — keep checking until one starts.
+      retryId = setInterval(fetchLatest, 10000);
+    } else {
+      getCurrentGame(gameSessionUuid)
+        .then((s) => { if (s && !cancelled) setState((prev) => prev || s); })
+        .catch(() => {});
+      refreshBalance();
+    }
 
     return () => {
       cancelled = true;
+      if (retryId) clearInterval(retryId);
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
       socket.off('session:joined', handleSessionJoined);
@@ -139,7 +174,7 @@ export function useLotteryGame({ uuid, gameSessionUuid, onWinner, onPurchaseErro
       socket.off('purchase:error', handlePurchaseError);
       socket.off('player:joined', handlePlayerJoined);
     };
-  }, [uuid, gameSessionUuid, refreshBalance]);
+  }, [uuid, gameSessionUuid, spectator, refreshBalance]);
 
   // local 1s tick to smooth out timer between server pushes
   useEffect(() => {
