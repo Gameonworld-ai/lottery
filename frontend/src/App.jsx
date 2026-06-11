@@ -109,7 +109,10 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
     (tile) => {
       if (tile.purchased) return;
       if (spectator) {
-        window.location.href = LOGIN_REDIRECT_URL;
+        window.parent.postMessage(
+          { type: 'showLogin', url: LOGIN_REDIRECT_URL },
+          '*'
+        );
         return;
       }
       if (game.balance != null && game.balance < (game.state?.numberPrice ?? 1)) {
@@ -257,7 +260,8 @@ export default function App() {
 
   if (!initial.uuid || !initial.gameSessionUuid) {
     // No player credentials — show the latest round as a spectator. Any
-    // attempt to place a bet redirects to the gameonworld login page.
+    // attempt to place a bet posts a showLogin message to the parent
+    // window so the host page can open the gameonworld login.
     return <GameRoom spectator />;
   }
 
