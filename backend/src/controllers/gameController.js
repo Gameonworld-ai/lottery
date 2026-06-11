@@ -17,6 +17,19 @@ async function getCurrent(req, res) {
   });
 }
 
+// Latest active round across all sessions — used by spectators arriving
+// without uuid/gameSessionUuid query params.
+async function getLatest(req, res) {
+  const found = await gameService.getLatestActiveState();
+  if (!found) {
+    return res.status(404).json({ status: false, message: 'No active round found' });
+  }
+  res.json({
+    status: true,
+    payload: gameService.buildPublicState(found.session, found.state),
+  });
+}
+
 async function purchase(req, res) {
   const io = req.app.get('io');
   const { gameSessionUuid, uuid, number } = req.body || {};
@@ -117,4 +130,4 @@ async function getTopWinner(req, res) {
   });
 }
 
-module.exports = { getCurrent, purchase, history, getStatus, getTopWinner };
+module.exports = { getCurrent, getLatest, purchase, history, getStatus, getTopWinner };

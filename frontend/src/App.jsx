@@ -13,8 +13,11 @@ import { useToasts } from './hooks/useToasts';
 import { readSessionParams } from './utils/url';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'Lottery Game';
+const LOGIN_REDIRECT_URL =
+  import.meta.env.VITE_LOGIN_REDIRECT_URL ||
+  'https://gameonworld.ai/?showLogin=true&callbackUrl=%2Fgame%2F40';
 
-function GameRoom({ uuid, gameSessionUuid }) {
+function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
   const [purchaseTarget, setPurchaseTarget] = useState(null);
   const [winnerInfo, setWinnerInfo] = useState(null);
   const [testModal, setTestModal] = useState(null);
@@ -61,6 +64,9 @@ function GameRoom({ uuid, gameSessionUuid }) {
   );
 
   const handleSessionMissing = useCallback((reason) => {
+    // Spectators have no credentials; the hook keeps polling for the latest
+    // round instead of surfacing a join error.
+    if (spectator) return;
     if (reason === 'missing_credentials') {
       setSessionError('Missing player or session UUID.');
     } else if (reason === 'user_not_in_session') {
@@ -68,7 +74,7 @@ function GameRoom({ uuid, gameSessionUuid }) {
     } else {
       setSessionError('Session not found. Double-check your join link.');
     }
-  }, []);
+  }, [spectator]);
 
   const handlePlayerJoined = useCallback(
     (player) => {
@@ -86,6 +92,7 @@ function GameRoom({ uuid, gameSessionUuid }) {
   const game = useLotteryGame({
     uuid,
     gameSessionUuid,
+    spectator,
     onWinner: handleWinner,
     onPurchaseError: handlePurchaseError,
     onPurchaseSuccess: handlePurchaseSuccess,
@@ -101,6 +108,13 @@ function GameRoom({ uuid, gameSessionUuid }) {
   const handleSelect = useCallback(
     (tile) => {
       if (tile.purchased) return;
+      if (spectator) {
+        window.parent.postMessage(
+          { type: 'showLogin', url: LOGIN_REDIRECT_URL },
+          '*'
+        );
+        return;
+      }
       if (game.balance != null && game.balance < (game.state?.numberPrice ?? 1)) {
         push({
           type: 'error',
@@ -111,7 +125,7 @@ function GameRoom({ uuid, gameSessionUuid }) {
       }
       setPurchaseTarget(tile);
     },
-    [game.balance, game.state, push]
+    [spectator, game.balance, game.state, push]
   );
 
   const handleConfirmPurchase = useCallback(() => {
@@ -193,7 +207,7 @@ function GameRoom({ uuid, gameSessionUuid }) {
           user={me || { uuid }}
           numbers={game.state?.numbers}
           players={game.state?.players}
-          gameSessionUuid={gameSessionUuid}
+          gameSessionUuid={gameSessionUuid || game.state?.gameSessionUuid}
           roundId={game.state?.roundId}
         />
       </div>
@@ -243,25 +257,13 @@ function GameRoom({ uuid, gameSessionUuid }) {
 
 export default function App() {
   const initial = readSessionParams();
-  const [creds, setCreds] = useState(
-    initial.uuid && initial.gameSessionUuid ? initial : null
-  );
 
-  if (!creds) {
-    return (
-      <JoinPrompt
-        defaultUuid={initial.uuid || ''}
-        defaultSession={initial.gameSessionUuid || ''}
-        onSubmit={(c) => {
-          const url = new URL(window.location.href);
-          url.searchParams.set('uuid', c.uuid);
-          url.searchParams.set('gameSessionUuid', c.gameSessionUuid);
-          window.history.replaceState({}, '', url.toString());
-          setCreds(c);
-        }}
-      />
-    );
+  if (!initial.uuid || !initial.gameSessionUuid) {
+    // No player credentials — show the latest round as a spectator. Any
+    // attempt to place a bet posts a showLogin message to the parent
+    // window so the host page can open the gameonworld login.
+    return <GameRoom spectator />;
   }
 
-  return <GameRoom uuid={creds.uuid} gameSessionUuid={creds.gameSessionUuid} />;
+  return <GameRoom uuid={initial.uuid} gameSessionUuid={initial.gameSessionUuid} />;
 }

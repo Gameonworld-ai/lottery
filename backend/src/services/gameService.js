@@ -155,6 +155,14 @@ async function createRoomV2({ room, players = [], io }) {
   };
 }
 
+async function getLatestActiveState() {
+  const state = await GameState.findOne({ completed: false }).sort({ createdAt: -1 });
+  if (!state) return null;
+  const session = await GameSession.findOne({ gameSessionUuid: state.gameSessionUuid });
+  if (!session) return null;
+  return { session, state };
+}
+
 async function getActiveStateBySessionUuid(gameSessionUuid) {
   const session = await GameSession.findOne({ gameSessionUuid });
   if (!session) return null;
@@ -217,13 +225,13 @@ async function purchaseNumber({ gameSessionUuid, userUuid, number, io }) {
       amount: config.game.numberPrice,
     });
 
+    const payload = {
+      sessionUuid: state.roundId,
+      userUuid,
+      gameSessionUuid,
+      amount: config.game.numberPrice,
+    };
     try {
-      const payload = {
-        sessionUuid: state.roundId,
-        userUuid,
-        gameSessionUuid,
-        amount: config.game.numberPrice,
-      };
       await axios.post(
         `${config.gameonBackendUrl}/api/sdk/v1/game-session/create-user-game-sessionv2`,
         payload
@@ -239,7 +247,7 @@ async function purchaseNumber({ gameSessionUuid, userUuid, number, io }) {
       });
     }
   } catch (e) {
-    console.error('[gameService] purchase failed, rolling back debit:', {
+    console.error('[gameService] purchase failed, rolling back:', {
       message: e.message,
       code: e.code,
       name: e.name,
@@ -249,13 +257,21 @@ async function purchaseNumber({ gameSessionUuid, userUuid, number, io }) {
       number: numericNumber,
       userUuid,
     });
+    if (purchaseRecord?._id) {
+      await NumberPurchase.deleteOne({ _id: purchaseRecord._id }).catch((delErr) =>
+        console.error('[gameService] failed to delete orphan NumberPurchase', delErr.message)
+      );
+    }
     await walletService.credit(userUuid, config.game.numberPrice, {
       gameSessionUuid,
       roundId: state.roundId,
       reason: 'rollback_purchase_failed',
     });
-    const err = new Error('Number was just purchased by another user');
-    err.status = 409;
+    const isDuplicate = e.code === 11000;
+    const err = new Error(
+      isDuplicate ? 'Number was just purchased by another user' : 'Failed to record purchase'
+    );
+    err.status = isDuplicate ? 409 : 500;
     throw err;
   }
 
@@ -465,6 +481,7 @@ async function addPlayerToSession({ gameSessionUuid, player }) {
 module.exports = {
   createRoomV2,
   getActiveStateBySessionUuid,
+  getLatestActiveState,
   purchaseNumber,
   pickWinnerAndComplete,
   scheduleSessionTimer,

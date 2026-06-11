@@ -30,6 +30,7 @@ router.get('/game/top-winner', asyncHandler(gameController.getTopWinner));
 router.use(verifyFrontendSignature);
 
 router.get('/game/current', asyncHandler(gameController.getCurrent));
+router.get('/game/latest', asyncHandler(gameController.getLatest));
 router.post('/game/purchase', purchaseLimiter, asyncHandler(gameController.purchase));
 router.get('/game/history', asyncHandler(gameController.history));
 router.get('/wallet/balance', asyncHandler(walletController.getBalance));
