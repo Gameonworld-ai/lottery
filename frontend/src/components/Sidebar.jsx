@@ -133,9 +133,10 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
     </div>
   );
 
+  const pastWinners = history.filter((record) => record.winnerUuid);
   const winnersListNode = (
     <div className="players-list">
-      {history.map((record) => (
+      {pastWinners.map((record) => (
         <WinnerRow
           key={record._id || record.roundId}
           record={record}
@@ -143,7 +144,7 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
           profileImage={playerMap.get(record.winnerUuid)?.profileImage}
         />
       ))}
-      {history.length === 0 && (
+      {pastWinners.length === 0 && (
         <div className="muted" style={{ fontSize: 13, color: 'var(--ink-mute)' }}>No past winners yet</div>
       )}
     </div>
