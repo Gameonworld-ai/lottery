@@ -4,6 +4,7 @@ const GameState = require('../models/GameState');
 const GameHistory = require('../models/GameHistory');
 const NumberPurchase = require('../models/NumberPurchase');
 const walletService = require('./walletService');
+const sessionTokenService = require('./sessionTokenService');
 const config = require('../config');
 const axios = require('axios');
 
@@ -189,13 +190,23 @@ async function getActiveStateBySessionUuid(gameSessionUuid) {
   return { session, state };
 }
 
-// Serializes per user+session so rapid clicks can't race past validation.
+// Resolves the caller's real identity, then serializes per user+session so
+// rapid clicks can't race past validation.
+//
+// The uuid is resolved BEFORE the lock key is built: keying the lock on a
+// client-supplied uuid would let someone bypass serialization entirely by
+// varying it, and every downstream side effect (debit, purchase record,
+// winner eligibility) hangs off this value.
 async function purchaseNumber(params) {
-  const key = `${params.gameSessionUuid}:${params.userUuid}`;
-  return runExclusive(key, () => purchaseNumberInner(params));
+  const userUuid = await sessionTokenService.resolvePlayerUuid({
+    sessionToken: params.sessionToken,
+    uuid: params.userUuid,
+  });
+  const key = `${params.gameSessionUuid}:${userUuid}`;
+  return runExclusive(key, () => purchaseNumberInner({ ...params, userUuid }));
 }
 
-async function purchaseNumberInner({ gameSessionUuid, userUuid, number, io }) {
+async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, number, io }) {
   const found = await getActiveStateBySessionUuid(gameSessionUuid);
   if (!found) {
     const err = new Error('Session not found or no active round');
@@ -231,12 +242,23 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, number, io }) {
   // Validate/register the bet with GameOn BEFORE committing any side effects.
   // Fail-closed: if validation fails or the API is unreachable, reject the bet
   // so it is never placed in the game without backend validation.
-  const validationPayload = {
-    sessionUuid: state.roundId,
-    userUuid,
-    gameSessionUuid,
-    amount: config.game.numberPrice,
-  };
+  //
+  // When we have a sessionToken we send that instead of userUuid — the platform
+  // derives the payer from the token itself and does not trust a plain uuid,
+  // since that is exactly the field a player can spoof client-side.
+  const validationPayload = sessionToken
+    ? {
+        sessionUuid: state.roundId,
+        sessionToken,
+        gameSessionUuid,
+        amount: config.game.numberPrice,
+      }
+    : {
+        sessionUuid: state.roundId,
+        userUuid,
+        gameSessionUuid,
+        amount: config.game.numberPrice,
+      };
   try {
     await axios.post(
       `${config.gameonBackendUrl}/api/sdk/v1/game-session/create-user-game-sessionv2`,
@@ -248,7 +270,8 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, number, io }) {
       status: apiErr.response?.status,
       statusText: apiErr.response?.statusText,
       data: apiErr.response?.data,
-      requestPayload: validationPayload,
+      // sessionToken is a live credential — never log it.
+      requestPayload: { ...validationPayload, sessionToken: sessionToken ? '[redacted]' : undefined },
       url: `${config.gameonBackendUrl}/api/sdk/v1/game-session/create-user-game-sessionv2`,
     });
     const err = new Error('Bet validation failed');
@@ -322,6 +345,9 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, number, io }) {
     session,
     purchase: purchaseRecord,
     balance: debitResult.balance,
+    // The token-verified buyer — callers should echo this back rather than
+    // whatever uuid the client claimed.
+    userUuid,
   };
 }
 

@@ -70,6 +70,40 @@ Each `gameSessionUuid` is fully isolated:
 - Broadcasts only reach clients in `game_session_{gameSessionUuid}`
 - Many sessions can run simultaneously without interference
 
+## Platform Session Tokens
+
+The `uuid` in a join link (or in a socket payload) proves nothing — the frontend
+HMAC signature covers only a timestamp, not the body, so a player can edit their
+`uuid` in devtools and buy tickets as somebody else. The platform-issued
+**session token** is the only identity in a request that GameOn itself vouches
+for, and it is what the purchase path actually trusts.
+
+```
+platform frontend ──postMessage(GAMEON_LAUNCH_TICKET)──▶ game iframe
+game iframe ──POST /api/exchange-launch-ticket──▶ this backend
+this backend ──exchange-launch-ticket──▶ GameOn        (single-use ticket → sessionToken)
+game iframe ──purchase:request { sessionToken, … }──▶ this backend
+this backend ──validate-session-token──▶ GameOn        (sessionToken → verified uuid)
+```
+
+- The listener is registered at **module load** (`frontend/src/services/session.js`,
+  imported first in `main.jsx`) because the platform fires the ticket once,
+  unprompted, on iframe load — a `useEffect` can lose that race.
+- The frontend never calls GameOn directly; the ticket exchange is relayed
+  through `POST /api/exchange-launch-ticket`.
+- `gameService.purchaseNumber` is the single choke point: it resolves the token
+  to the real uuid **before** the per-user lock, the wallet debit, or any DB
+  write, so a purchase can never land under an unverified identity. A claimed
+  `uuid` that disagrees with the token is logged and discarded.
+- The BET hold (`create-user-game-sessionv2`) sends the `sessionToken` rather
+  than a `userUuid` — the platform derives the payer from the token itself.
+
+**Enforcement:** `REQUIRE_SESSION_TOKEN` (defaults to on when
+`NODE_ENV=production`, off otherwise). With it off, a bare `uuid` is accepted and
+logged as unverified, which is what keeps the join-link and `curl` flows above
+usable locally. With `GAMEON_BACKEND_URL` unset the platform calls are stubbed —
+tickets echo through as tokens, and tokens as uuids.
+
 ## External Wallet API
 The backend never lets the frontend call the wallet directly. Configure these in `backend/.env`:
 ```
