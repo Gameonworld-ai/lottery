@@ -32,17 +32,20 @@ async function getLatest(req, res) {
 
 async function purchase(req, res) {
   const io = req.app.get('io');
-  const { gameSessionUuid, uuid, number } = req.body || {};
-  if (!gameSessionUuid || !uuid || number === undefined) {
+  const { gameSessionUuid, uuid, sessionToken, number } = req.body || {};
+  // uuid is NOT required — sessionToken supersedes it, and gameService resolves
+  // whichever identity it is allowed to trust.
+  if (!gameSessionUuid || number === undefined) {
     return res.status(400).json({
       status: false,
-      message: 'gameSessionUuid, uuid, and number are required',
+      message: 'gameSessionUuid and number are required',
     });
   }
   try {
     const result = await gameService.purchaseNumber({
       gameSessionUuid,
       userUuid: uuid,
+      sessionToken,
       number,
       io,
     });

@@ -6,6 +6,7 @@ const verifyFrontendSignature = require('../middleware/verifyFrontendSignature')
 const roomController = require('../controllers/roomController');
 const gameController = require('../controllers/gameController');
 const walletController = require('../controllers/walletController');
+const sessionController = require('../controllers/sessionController');
 
 const router = express.Router();
 
@@ -28,6 +29,9 @@ router.get('/game/top-winner', asyncHandler(gameController.getTopWinner));
 
 // All routes below require a valid HMAC-SHA256 frontend signature
 router.use(verifyFrontendSignature);
+
+// Called once per iframe load, before any purchase can happen.
+router.post('/exchange-launch-ticket', asyncHandler(sessionController.exchangeLaunchTicket));
 
 router.get('/game/current', asyncHandler(gameController.getCurrent));
 router.get('/game/latest', asyncHandler(gameController.getLatest));

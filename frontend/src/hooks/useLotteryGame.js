@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSocket } from '../services/socket';
 import { getCurrentGame, getLatestGame, getWalletBalance } from '../services/api';
+import {
+  expectsPlatformTicket,
+  getSessionToken,
+  sessionTokenPromise,
+  waitForSessionToken,
+} from '../services/session';
 
 export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWinner, onPurchaseError, onPurchaseSuccess, onSessionMissing, onPlayerJoined }) {
   const [connected, setConnected] = useState(false);
@@ -10,6 +16,10 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
   const [onlineCount, setOnlineCount] = useState(1);
   const [pendingNumbers, setPendingNumbers] = useState(new Set());
   const [recentlyPurchased, setRecentlyPurchased] = useState(null);
+  // Nothing to wait for outside the platform iframe, so treat that as ready.
+  const [sessionReady, setSessionReady] = useState(
+    () => !expectsPlatformTicket() || Boolean(getSessionToken())
+  );
   const onWinnerRef = useRef(onWinner);
   const onPurchaseErrorRef = useRef(onPurchaseError);
   const onPurchaseSuccessRef = useRef(onPurchaseSuccess);
@@ -23,6 +33,17 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
     onSessionMissingRef.current = onSessionMissing;
     onPlayerJoinedRef.current = onPlayerJoined;
   });
+
+  useEffect(() => {
+    if (sessionReady) return undefined;
+    let cancelled = false;
+    sessionTokenPromise.then(() => {
+      if (!cancelled) setSessionReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionReady]);
 
   const refreshBalance = useCallback(async () => {
     if (!uuid) return;
@@ -187,12 +208,31 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
   }, [remainingMs]);
 
   const purchase = useCallback(
-    (number) => {
+    async (number) => {
       const socket = getSocket();
       setPendingNumbers((prev) => new Set(prev).add(number));
+
+      // The ticket exchange may still be in flight if the player clicks right
+      // after load — wait it out rather than sending a purchase the backend
+      // can't attribute to anyone.
+      const sessionToken = await waitForSessionToken();
+      if (!sessionToken && expectsPlatformTicket()) {
+        setPendingNumbers((prev) => {
+          const cloned = new Set(prev);
+          cloned.delete(number);
+          return cloned;
+        });
+        onPurchaseErrorRef.current?.({
+          number,
+          code: 'SESSION_NOT_READY',
+          message: 'Could not verify your GameOn session. Please reload the game.',
+        });
+        return;
+      }
+
       socket.emit(
         'purchase:request',
-        { uuid, gameSessionUuid, number },
+        { uuid, sessionToken, gameSessionUuid, number },
         () => {}
       );
     },
@@ -207,6 +247,7 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
     onlineCount,
     pendingNumbers,
     recentlyPurchased,
+    sessionReady,
     purchase,
     refreshBalance,
   };

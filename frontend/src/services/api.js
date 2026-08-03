@@ -21,6 +21,21 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+/**
+ * Exchanges the platform launch ticket for a sessionToken, which ticket
+ * purchases carry instead of a bare uuid — the backend can't verify that a
+ * plain uuid was really us, but it can verify this. Relayed through our own
+ * backend; we never call the GameOn backend directly.
+ */
+export async function exchangeLaunchTicket(launchTicket) {
+  const { data } = await api.post('/exchange-launch-ticket', { launchTicket });
+  const sessionToken = data?.payload?.sessionToken;
+  if (!data?.status || !sessionToken) {
+    throw new Error(data?.message || 'Failed to exchange launch ticket');
+  }
+  return sessionToken;
+}
+
 export async function getWalletBalance(uuid) {
   const { data } = await api.get('/wallet/balance', { params: { uuid } });
   return data?.payload?.balance ?? 0;

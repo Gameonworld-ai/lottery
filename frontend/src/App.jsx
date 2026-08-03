@@ -130,7 +130,9 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
 
   const handleConfirmPurchase = useCallback(() => {
     if (!purchaseTarget) return;
-    game.purchase(purchaseTarget.number);
+    // purchase() is async (it may have to wait on the platform session token);
+    // it reports its own failures through onPurchaseError.
+    Promise.resolve(game.purchase(purchaseTarget.number)).catch(() => {});
     setPurchaseTarget(null);
   }, [purchaseTarget, game]);
 
@@ -217,7 +219,13 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
         number={purchaseTarget?.number}
         price={purchaseTarget?.price}
         balance={game.balance}
-        submitting={purchaseTarget && game.pendingNumbers.has(purchaseTarget.number)}
+        submitting={
+          // Also held while the platform session token is still being
+          // exchanged — confirming before it lands would only queue behind
+          // that wait anyway.
+          !game.sessionReady ||
+          Boolean(purchaseTarget && game.pendingNumbers.has(purchaseTarget.number))
+        }
         onConfirm={handleConfirmPurchase}
         onClose={() => setPurchaseTarget(null)}
       />

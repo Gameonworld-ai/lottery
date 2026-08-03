@@ -127,16 +127,20 @@ function attachSocket(httpServer) {
 
     socket.on('purchase:request', async (payload, ack) => {
       try {
-        const { uuid, gameSessionUuid, number } = payload || {};
-        if (!uuid || !gameSessionUuid || number === undefined) {
-          const msg = 'uuid, gameSessionUuid, and number are required';
-          socket.emit('purchase:error', { message: msg });
+        const { uuid, sessionToken, gameSessionUuid, number } = payload || {};
+        // A socket payload is as forgeable as an HTTP body, so `uuid` alone
+        // proves nothing — gameService resolves the real buyer from
+        // sessionToken and only falls back to uuid when configured to.
+        if (!gameSessionUuid || number === undefined) {
+          const msg = 'gameSessionUuid and number are required';
+          socket.emit('purchase:error', { message: msg, number });
           if (ack) ack({ status: false, message: msg });
           return;
         }
         const result = await gameService.purchaseNumber({
           gameSessionUuid,
           userUuid: uuid,
+          sessionToken,
           number,
           io,
         });

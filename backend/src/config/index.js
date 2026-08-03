@@ -9,8 +9,10 @@ const hours = toInt(process.env.GAME_INTERVAL_HOURS, 2);
 const minutes = toInt(process.env.GAME_INTERVAL_MINUTES, 0);
 const intervalMs = (hours * 60 + minutes) * 60 * 1000;
 
+const env = process.env.NODE_ENV || 'development';
+
 const config = {
-  env: process.env.NODE_ENV || 'development',
+  env,
   port: toInt(process.env.PORT, 5000),
 
   mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017/lottery-game',
@@ -49,6 +51,20 @@ const config = {
   },
 
   gameonBackendUrl: process.env.GAMEON_BACKEND_URL || 'https://backend.xcodelab.xyz',
+
+  session: {
+    // Only a real GAMEON_BACKEND_URL makes the launch-ticket / session-token
+    // endpoints reachable; without one they are stubbed for local dev.
+    platformConfigured: Boolean(process.env.GAMEON_BACKEND_URL),
+
+    // When on, a purchase without a platform-verified sessionToken is rejected
+    // outright — a client-supplied `uuid` is never trusted. Defaults to on in
+    // production; off in development so the README's join-link and curl flows
+    // still work without a platform parent frame to postMessage a ticket.
+    requireSessionToken: process.env.REQUIRE_SESSION_TOKEN
+      ? process.env.REQUIRE_SESSION_TOKEN === 'true'
+      : env === 'production',
+  },
 
   // Shared secret for frontend → backend HMAC-SHA256 request signing
   frontendSecretKey: process.env.FRONTEND_SECRET_KEY || '',
