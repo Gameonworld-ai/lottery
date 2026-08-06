@@ -13,13 +13,25 @@ import { exchangeLaunchTicket } from './api';
  */
 
 const DEFAULT_GRACE_MS = 8000;
+const PLATFORM_LANG_KEY = 'lottery_platform_lang';
 
 let sessionToken = null;
 let resolveSessionToken;
+let resolvePlatformLanguage;
 
 /** Resolves with the sessionToken once the ticket has been exchanged. */
 export const sessionTokenPromise = new Promise((resolve) => {
   resolveSessionToken = resolve;
+});
+
+/**
+ * Resolves with the platform's account language (e.g. 'en'/'si'/'ta') the
+ * first time it's sent, or null if the platform never sends one, or sends
+ * the same value already stored from a previous load (so a manual in-game
+ * language choice isn't clobbered by a re-fire on remount).
+ */
+export const platformLanguagePromise = new Promise((resolve) => {
+  resolvePlatformLanguage = resolve;
 });
 
 /** The token if we already have one, else null. Never throws. */
@@ -64,6 +76,18 @@ function handleMessage(event) {
   if (event.source !== window.parent) return;
   const data = event.data;
   if (!data || data.type !== 'GAMEON_LAUNCH_TICKET') return;
+
+  if (typeof data.language === 'string') {
+    let previous = null;
+    try {
+      previous = localStorage.getItem(PLATFORM_LANG_KEY);
+      localStorage.setItem(PLATFORM_LANG_KEY, data.language);
+    } catch {
+      // storage blocked in a partitioned iframe — still resolve for this load
+    }
+    resolvePlatformLanguage(data.language === previous ? null : data.language);
+  }
+
   if (typeof data.ticket !== 'string') return;
 
   exchangeLaunchTicket(data.ticket)

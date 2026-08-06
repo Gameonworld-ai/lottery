@@ -2,16 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { initials } from '../utils/url';
 import { getHistory } from '../services/api';
+import { useT } from '../i18n/index.jsx';
+import { Money } from '../currency/Money.jsx';
 
 function PlayerRow({ player, isYou, purchasedNumbers }) {
+  const t = useT();
   return (
     <div className={`player-row ${isYou ? 'you' : ''}`} style={{ flexWrap: 'wrap', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
         <div className="player-avatar">
           {player.profileImage ? <img src={player.profileImage} alt={player.name} /> : initials(player.name)}
         </div>
-        <div className="player-name">{player.name || 'Player'}</div>
-        {isYou && <span className="player-tag">You</span>}
+        <div className="player-name">{player.name || t('sidebar.player')}</div>
+        {isYou && <span className="player-tag">{t('common.you')}</span>}
       </div>
       {purchasedNumbers && purchasedNumbers.length > 0 && (
         <div className="player-numbers">
@@ -27,6 +30,7 @@ function PlayerRow({ player, isYou, purchasedNumbers }) {
 }
 
 function WinnerRow({ record, currentUuid, profileImage }) {
+  const t = useT();
   const isYou = record.winnerUuid === currentUuid;
   return (
     <div className={`player-row ${isYou ? 'you' : ''}`} style={{ justifyContent: 'space-between', padding: '10px' }}>
@@ -36,23 +40,23 @@ function WinnerRow({ record, currentUuid, profileImage }) {
         </div>
         <div className="player-name" style={{ display: 'flex', flexDirection: 'column' }}>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {record.winnerName || 'Unknown'}
-            {isYou && <span className="player-tag" style={{ marginLeft: 8 }}>You</span>}
+            {record.winnerName || t('sidebar.unknown')}
+            {isYou && <span className="player-tag" style={{ marginLeft: 8 }}>{t('common.you')}</span>}
           </span>
           <span style={{ fontSize: 11, color: 'var(--ink-mute)', marginTop: 2 }}>
-            Winning #{record.winningNumber}
+            {t('sidebar.winningNumber', { number: record.winningNumber })}
           </span>
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 14, fontWeight: 800, color: 'var(--accent-lime)', flexShrink: 0 }}>
-        <img src="/Coin G.png" alt="G Coin" style={{ width: 16, height: 16 }} />
-        {record.poolAmount}
+        <Money amount={record.poolAmount} />
       </div>
     </div>
   );
 }
 
 function ListPopup({ open, title, onClose, children }) {
+  const t = useT();
   return (
     <AnimatePresence>
       {open && (
@@ -77,7 +81,7 @@ function ListPopup({ open, title, onClose, children }) {
               {children}
             </div>
             <div className="modal-actions" style={{ justifyContent: 'flex-end', flexShrink: 0 }}>
-              <button className="btn btn-ghost" onClick={onClose}>Close</button>
+              <button className="btn btn-ghost" onClick={onClose}>{t('common.close')}</button>
             </div>
           </motion.div>
         </motion.div>
@@ -87,6 +91,7 @@ function ListPopup({ open, title, onClose, children }) {
 }
 
 export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
+  const t = useT();
   const [history, setHistory] = useState([]);
   const [openSheet, setOpenSheet] = useState(null);
 
@@ -128,7 +133,7 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
         />
       ))}
       {bettors.length === 0 && (
-        <div className="muted" style={{ fontSize: 13, color: 'var(--ink-mute)' }}>No bets placed yet</div>
+        <div className="muted" style={{ fontSize: 13, color: 'var(--ink-mute)' }}>{t('sidebar.noBets')}</div>
       )}
     </div>
   );
@@ -145,7 +150,7 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
         />
       ))}
       {pastWinners.length === 0 && (
-        <div className="muted" style={{ fontSize: 13, color: 'var(--ink-mute)' }}>No past winners yet</div>
+        <div className="muted" style={{ fontSize: 13, color: 'var(--ink-mute)' }}>{t('sidebar.noWinners')}</div>
       )}
     </div>
   );
@@ -154,12 +159,12 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
     <>
       <aside className="sidebar sidebar-desktop">
         <div className="panel">
-          <div className="panel-title">Active Players · {bettors.length}</div>
+          <div className="panel-title">{t('sidebar.activePlayers')} · {bettors.length}</div>
           {playersListNode}
         </div>
 
         <div className="panel">
-          <div className="panel-title">Past Winners</div>
+          <div className="panel-title">{t('sidebar.pastWinners')}</div>
           {winnersListNode}
         </div>
       </aside>
@@ -170,7 +175,7 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
           className="mobile-shortcut-btn"
           onClick={() => setOpenSheet('players')}
         >
-          <span>Active Players</span>
+          <span>{t('sidebar.activePlayers')}</span>
           <span className="mobile-shortcut-badge">{bettors.length}</span>
         </button>
         <button
@@ -178,14 +183,14 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
           className="mobile-shortcut-btn"
           onClick={() => setOpenSheet('winners')}
         >
-          <span>Past Winners</span>
+          <span>{t('sidebar.pastWinners')}</span>
           <span className="mobile-shortcut-badge">{history.length}</span>
         </button>
       </div>
 
       <ListPopup
         open={openSheet === 'players'}
-        title={`Active Players · ${bettors.length}`}
+        title={`${t('sidebar.activePlayers')} · ${bettors.length}`}
         onClose={() => setOpenSheet(null)}
       >
         {playersListNode}
@@ -193,7 +198,7 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
 
       <ListPopup
         open={openSheet === 'winners'}
-        title="Past Winners"
+        title={t('sidebar.pastWinners')}
         onClose={() => setOpenSheet(null)}
       >
         {winnersListNode}

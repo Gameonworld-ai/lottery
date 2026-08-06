@@ -24,7 +24,7 @@ jobs:
         id: check-permissions
         run: |
           # Define allowed users
-          ALLOWED_USERS=("devsandanayake" "krishanb4" "Thanuga-Rodrigo")
+          ALLOWED_USERS=("devsandanayake" "krishanb4" "Thanuga-Rodrigo" "spranawaka")
           
           # Get triggering user
           TRIGGERING_USER="${{ github.actor }}"

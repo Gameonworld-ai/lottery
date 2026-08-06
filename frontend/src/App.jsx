@@ -11,6 +11,8 @@ import { JoinPrompt } from './components/JoinPrompt';
 import { useLotteryGame } from './hooks/useLotteryGame';
 import { useToasts } from './hooks/useToasts';
 import { readSessionParams } from './utils/url';
+import { useT } from './i18n/index.jsx';
+import { useCurrency } from './currency/index.jsx';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'Lottery Game';
 const LOGIN_REDIRECT_URL =
@@ -18,6 +20,8 @@ const LOGIN_REDIRECT_URL =
   'https://gameonworld.ai/?showLogin=true&callbackUrl=%2Fgame%2F40';
 
 function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
+  const t = useT();
+  const { fmt } = useCurrency();
   const [purchaseTarget, setPurchaseTarget] = useState(null);
   const [winnerInfo, setWinnerInfo] = useState(null);
   const [testModal, setTestModal] = useState(null);
@@ -31,36 +35,39 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
       const isYou = info?.winner?.uuid === uuid;
       push({
         type: isYou ? 'success' : 'info',
-        title: isYou ? 'You won!' : 'Round complete',
+        title: isYou ? t('app.youWon') : t('app.roundComplete'),
         message: info?.winner
-          ? `${isYou ? 'You' : info.winner.name} took home $${info.poolAmount}`
-          : 'No tickets were purchased',
+          ? t('app.tookHome', {
+              name: isYou ? t('common.you') : info.winner.name,
+              amount: fmt(info.poolAmount),
+            })
+          : t('app.noTicketsPurchased'),
         duration: 5000,
       });
     },
-    [uuid, push]
+    [uuid, push, t, fmt]
   );
 
   const handlePurchaseError = useCallback(
     (err) => {
       push({
         type: 'error',
-        title: 'Purchase failed',
-        message: err?.message || 'Something went wrong',
+        title: t('app.purchaseFailed'),
+        message: err?.message || t('app.somethingWrong'),
       });
     },
-    [push]
+    [push, t]
   );
 
   const handlePurchaseSuccess = useCallback(
     (info) => {
       push({
         type: 'success',
-        title: 'Ticket locked in!',
-        message: `You bought number ${info.number}`,
+        title: t('app.ticketLockedIn'),
+        message: t('app.youBoughtNumber', { number: info.number }),
       });
     },
-    [push]
+    [push, t]
   );
 
   const handleSessionMissing = useCallback((reason) => {
@@ -68,25 +75,25 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
     // round instead of surfacing a join error.
     if (spectator) return;
     if (reason === 'missing_credentials') {
-      setSessionError('Missing player or session UUID.');
+      setSessionError(t('app.missingCredentials'));
     } else if (reason === 'user_not_in_session') {
-      setSessionError('Your UUID is not registered in this session. Have the host call /api/createRoomV2 with your UUID first.');
+      setSessionError(t('app.userNotInSession'));
     } else {
-      setSessionError('Session not found. Double-check your join link.');
+      setSessionError(t('app.sessionNotFound'));
     }
-  }, [spectator]);
+  }, [spectator, t]);
 
   const handlePlayerJoined = useCallback(
     (player) => {
       if (player.uuid === uuid) return;
       push({
         type: 'info',
-        title: 'New player joined',
-        message: player.name || 'A challenger appeared',
+        title: t('app.newPlayerJoined'),
+        message: player.name || t('app.challengerAppeared'),
         duration: 2500,
       });
     },
-    [uuid, push]
+    [uuid, push, t]
   );
 
   const game = useLotteryGame({
@@ -118,14 +125,14 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
       if (game.balance != null && game.balance < (game.state?.numberPrice ?? 1)) {
         push({
           type: 'error',
-          title: 'Insufficient balance',
-          message: 'Top up your wallet to buy a ticket.',
+          title: t('app.insufficientBalance'),
+          message: t('app.topUpWallet'),
         });
         return;
       }
       setPurchaseTarget(tile);
     },
-    [spectator, game.balance, game.state, push]
+    [spectator, game.balance, game.state, push, t]
   );
 
   const handleConfirmPurchase = useCallback(() => {
@@ -170,7 +177,7 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
           >
             7
           </div>
-          <h1>Connecting…</h1>
+          <h1>{t('app.connecting')}</h1>
           <span className="spinner" style={{ borderColor: 'rgba(255,255,255,0.3)', borderTopColor: '#ffffff', width: 24, height: 24 }} />
         </div>
       </div>
