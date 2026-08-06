@@ -1,14 +1,17 @@
 import React from 'react';
-import { initials } from '../utils/url';
+import { useT } from '../i18n/index.jsx';
+import { Money } from '../currency/Money.jsx';
+import { LanguageCurrencyMenu } from './LanguageCurrencyMenu.jsx';
 
 export function TopBar({ roomName, connected, onlineCount, appName, user, balance }) {
+  const t = useT();
   return (
-    <div style={{ display: 'flex', justifyContent: 'center' }}>
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
       <div className="chip" style={{ background: 'rgba(199,255,95,0.15)', borderColor: 'rgba(199,255,95,0.3)', color: 'var(--accent-lime)', fontWeight: 700, fontSize: 16, padding: '10px 20px' }}>
-        <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.8, marginRight: 6, color: 'var(--ink-mute)' }}>Wallet</span>
-        <img src="/Coin G.png" alt="G Coin" style={{ width: 20, height: 20, marginRight: 4 }} />
-        {balance == null ? '—' : Number(balance).toFixed(2)}
+        <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.8, marginRight: 6, color: 'var(--ink-mute)' }}>{t('topbar.wallet')}</span>
+        <Money amount={balance == null ? null : balance} iconSize={20} />
       </div>
+      <LanguageCurrencyMenu />
     </div>
   );
 }

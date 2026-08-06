@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useT } from '../i18n/index.jsx';
+import { Money } from '../currency/Money.jsx';
 
 const COLORS = ['#ff5fa2', '#a259ff', '#37d6ff', '#c7ff5f', '#ffb547', '#ff7e5f'];
 
@@ -46,11 +48,22 @@ function FloatingStars() {
 }
 
 export function WinnerModal({ open, winner, winningNumber, poolAmount, isYou, skipDrawing, onClose }) {
+  const t = useT();
   const [isDrawing, setIsDrawing] = React.useState(true);
   const [spinNumber, setSpinNumber] = React.useState(0);
 
   React.useEffect(() => {
-    if (open && winner && !skipDrawing) {
+    if (!open) {
+      setIsDrawing(true);
+      return;
+    }
+
+    if (skipDrawing) {
+      setIsDrawing(false);
+      return;
+    }
+
+    if (winner) {
       setIsDrawing(true);
       const spinInterval = setInterval(() => {
         setSpinNumber(Math.floor(Math.random() * 50) + 1);
@@ -65,11 +78,18 @@ export function WinnerModal({ open, winner, winningNumber, poolAmount, isYou, sk
         clearInterval(spinInterval);
         clearTimeout(timeout);
       };
-    } else if (open && skipDrawing) {
-      setIsDrawing(false);
-    } else if (!open) {
-      setIsDrawing(true);
     }
+
+    // No winner this round (no tickets were purchased) — there's nothing to
+    // draw, so skip straight to the result instead of spinning forever, and
+    // auto-dismiss after 5s since no one needs to confirm/act on this one.
+    // onClose is intentionally left out of the deps below: it's a fresh
+    // function every parent render, and re-arming this timer on every
+    // unrelated re-render would mean it could never fire.
+    setIsDrawing(false);
+    const closeTimeout = setTimeout(() => onClose(), 5000);
+    return () => clearTimeout(closeTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, winner, skipDrawing]);
 
   return (
@@ -93,7 +113,7 @@ export function WinnerModal({ open, winner, winningNumber, poolAmount, isYou, sk
               <div style={{ padding: '60px 20px', background: 'var(--grad-primary)', color: 'white', height: '100%' }}>
                 <div className="sunburst-bg" />
                 <FloatingStars />
-                <h2 style={{ fontSize: 32, marginBottom: 40, position: 'relative', zIndex: 1 }}>Drawing Winner...</h2>
+                <h2 style={{ fontSize: 32, marginBottom: 40, position: 'relative', zIndex: 1 }}>{t('winner.drawingWinner')}</h2>
                 <div style={{ 
                   fontSize: 80, fontWeight: 800, background: 'white', color: '#ff8c00', 
                   width: 160, height: 160, borderRadius: 32, display: 'grid', placeItems: 'center', 
@@ -110,36 +130,41 @@ export function WinnerModal({ open, winner, winningNumber, poolAmount, isYou, sk
                   <Confetti />
                   <div className="winner-trophy">🏆</div>
                   <h2 className="winner-title" style={{ fontSize: 28 }}>
-                    {isYou ? 'Amazing Work!' : winner ? 'Winner Announced' : 'No Winner'}
+                    {isYou ? t('winner.amazingWork') : winner ? t('winner.winnerAnnounced') : t('winner.noWinner')}
                   </h2>
                   <p style={{ margin: 0, opacity: 0.9 }}>
                     {winner
                       ? isYou
-                        ? `You've mastered the draw!`
-                        : `${winner.name} just took home the entire pool.`
-                      : 'No tickets were purchased this round.'}
+                        ? t('winner.masteredDraw')
+                        : t('winner.tookHomePool', { name: winner.name })
+                      : t('winner.noTicketsRound')}
                   </p>
                 </div>
 
                 <div className="winner-bottom-section">
-                  <div className="reward-header">{isYou ? 'Reward earned' : 'Round Results'}</div>
+                  <div className="reward-header">{isYou ? t('winner.rewardEarned') : t('winner.roundResults')}</div>
                   <p style={{ color: '#666', fontSize: 13, margin: '4px 0 0 0' }}>
-                    {isYou ? 'Keep up the awesome work!' : winner ? `Winning Number: ${winningNumber}` : 'Better luck next time!'}
+                    {isYou
+                      ? t('winner.keepUpGoodWork')
+                      : winner
+                      ? t('winner.winningNumberLabel', { number: winningNumber })
+                      : t('winner.betterLuckNextTime')}
                   </p>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 24, marginBottom: 16 }}>
-                    <img src="/Coin G.png" alt="GameOn Coin" style={{ width: 64, height: 64, objectFit: 'contain', filter: 'drop-shadow(0 4px 12px rgba(199,255,95,0.3))' }} />
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                      <span style={{ fontSize: 40, fontWeight: 800, color: 'var(--accent-lime)', lineHeight: 1 }}>+{poolAmount ?? 0}</span>
+                      <span style={{ fontSize: 40, fontWeight: 800, color: 'var(--accent-lime)', lineHeight: 1 }}>
+                        +<Money amount={poolAmount ?? 0} iconSize={40} />
+                      </span>
                     </div>
                   </div>
 
                   <div className="modal-actions" style={{ flexDirection: 'column', gap: 10, marginTop: 16 }}>
                     <button className="btn btn-primary-alt" onClick={onClose}>
-                      Next Round
+                      {t('winner.nextRound')}
                     </button>
                     <button className="btn btn-ghost-alt" onClick={onClose}>
-                      Back Home
+                      {t('winner.backHome')}
                     </button>
                   </div>
                 </div>

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useT } from '../i18n/index.jsx';
 
 function RainDrop({ count = 30 }) {
   const pieces = useMemo(
@@ -33,6 +34,7 @@ function RainDrop({ count = 30 }) {
 }
 
 export function LoserModal({ open, winner, winningNumber, poolAmount, skipDrawing, onClose }) {
+  const t = useT();
   const [isDrawing, setIsDrawing] = React.useState(true);
   const [spinNumber, setSpinNumber] = React.useState(0);
 
@@ -79,7 +81,7 @@ export function LoserModal({ open, winner, winningNumber, poolAmount, skipDrawin
             {isDrawing ? (
               <div style={{ padding: '60px 20px', background: 'var(--grad-primary)', color: 'white', height: '100%' }}>
                 <div className="sunburst-bg" />
-                <h2 style={{ fontSize: 32, marginBottom: 40, position: 'relative', zIndex: 1 }}>Drawing Winner...</h2>
+                <h2 style={{ fontSize: 32, marginBottom: 40, position: 'relative', zIndex: 1 }}>{t('winner.drawingWinner')}</h2>
                 <div style={{ 
                   fontSize: 80, fontWeight: 800, background: 'white', color: '#ff8c00', 
                   width: 160, height: 160, borderRadius: 32, display: 'grid', placeItems: 'center', 
@@ -94,24 +96,26 @@ export function LoserModal({ open, winner, winningNumber, poolAmount, skipDrawin
                   <RainDrop />
                   <div className="winner-trophy" style={{ filter: 'grayscale(100%)', opacity: 0.8 }}>😔</div>
                   <h2 className="winner-title" style={{ fontSize: 28 }}>
-                    Better Luck Next Time!
+                    {t('loser.betterLuckNextTime')}
                   </h2>
                   <p style={{ margin: 0, opacity: 0.9 }}>
-                    {winner ? `${winner.name} won the pool with number ${winningNumber}.` : 'No one won this round.'}
+                    {winner
+                      ? t('loser.wonPoolWithNumber', { name: winner.name, number: winningNumber })
+                      : t('loser.noOneWon')}
                   </p>
                 </div>
 
                 <div className="winner-bottom-section">
                   <p style={{ color: '#666', fontSize: 13, margin: '4px 0 0 0' }}>
-                    Don't give up! The next round is starting soon.
+                    {t('loser.dontGiveUp')}
                   </p>
 
                   <div className="modal-actions" style={{ flexDirection: 'column', gap: 10, marginTop: 24 }}>
                     <button className="btn btn-primary-alt" onClick={onClose}>
-                      Try Again
+                      {t('loser.tryAgain')}
                     </button>
                     <button className="btn btn-ghost-alt" onClick={onClose}>
-                      Close
+                      {t('common.close')}
                     </button>
                   </div>
                 </div>

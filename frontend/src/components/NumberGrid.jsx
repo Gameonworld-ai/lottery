@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useT } from '../i18n/index.jsx';
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -89,6 +90,7 @@ function FullNumberTile({ number, mine, locked, isPending, isFlash, onClick }) {
 }
 
 export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurchased, onSelect, numberCount = 50 }) {
+  const t = useT();
   const ALL_NUMBERS = useMemo(() => Array.from({ length: numberCount }, (_, i) => i), [numberCount]);
   const [tens, setTens] = useState(null);
   const [ones, setOnes] = useState(null);
@@ -240,7 +242,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
     <section className="grid-panel">
       <div className="grid-header" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 className="grid-title">Pick your number</h2>
+          <h2 className="grid-title">{t('grid.pickNumber')}</h2>
           {/* Toggle — uncomment to re-enable digit/all view switcher
           <div
             style={{
@@ -278,9 +280,9 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
           */}
         </div>
         <div className="legend">
-          <span className="legend-item"><span className="legend-swatch" /> Available</span>
-          <span className="legend-item"><span className="legend-swatch mine" /> Yours</span>
-          <span className="legend-item"><span className="legend-swatch locked" /> Taken</span>
+          <span className="legend-item"><span className="legend-swatch" /> {t('grid.available')}</span>
+          <span className="legend-item"><span className="legend-swatch mine" /> {t('grid.yours')}</span>
+          <span className="legend-item"><span className="legend-swatch locked" /> {t('grid.taken')}</span>
         </div>
       </div>
 
@@ -301,7 +303,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
           </div>
 
           <div className="digit-section-label" style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
-            Tens
+            {t('grid.tens')}
           </div>
           <div className="number-grid digit-grid" style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))', marginBottom: 18 }}>
             {DIGITS.map((d) => (
@@ -320,7 +322,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
           </div>
 
           <div className="digit-section-label" style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
-            Ones
+            {t('grid.ones')}
           </div>
           <div className="number-grid digit-grid" style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))' }}>
             {DIGITS.map((d) => (
@@ -342,7 +344,7 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
       ) : (
         <>
           <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', margin: '12px 0 8px' }}>
-            All Numbers
+            {t('grid.allNumbers')}
           </div>
           <div
             className="number-grid"
@@ -372,11 +374,11 @@ export function NumberGrid({ numbers, currentUuid, pendingNumbers, recentlyPurch
 
       <div className="my-numbers-section" style={{ marginTop: 24, paddingTop: 18, borderTop: '1px dashed #e2e8f0' }}>
         <div className="my-numbers-label" style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: '#64748b', marginBottom: 10 }}>
-          Your Selected Numbers {myNumbers.length > 0 && <span style={{ color: '#ff3b00' }}>· {myNumbers.length}</span>}
+          {t('grid.yourSelectedNumbers')} {myNumbers.length > 0 && <span style={{ color: '#ff3b00' }}>· {myNumbers.length}</span>}
         </div>
         {myNumbers.length === 0 ? (
           <div style={{ fontSize: 14, color: '#94a3b8' }}>
-            You haven't picked any numbers yet.
+            {t('grid.noneSelected')}
           </div>
         ) : (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
