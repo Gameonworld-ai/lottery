@@ -98,6 +98,7 @@ jobs:
             VITE_APP_NAME=${{ secrets.VITE_APP_NAME }}
             VITE_FRONTEND_SECRET_KEY=${{ secrets.VITE_FRONTEND_SECRET_KEY }}
             VITE_SOCKET_CORS_ORIGIN=${{ secrets.VITE_SOCKET_CORS_ORIGIN }}
+            VITE_GAMEON_BACKEND_URL=${{ secrets.VITE_GAMEON_BACKEND_URL }}
           cache-from: type=registry,ref=${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:buildcache
           cache-to: type=registry,ref=${{ secrets.DOCKERHUB_USERNAME }}/lottery-client:buildcache,mode=max
       
