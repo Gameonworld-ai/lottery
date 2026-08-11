@@ -1,5 +1,12 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { platformLanguagePromise } from '../services/session';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { onPlatformPrefs } from '../services/session';
 import { en } from './en';
 import { si } from './si';
 import { ta } from './ta';
@@ -17,9 +24,12 @@ function isLang(code) {
   return LANGS.some((l) => l.code === code);
 }
 
+/** True when the URL carries a usable `?lang=`. Such an explicit request wins
+ *  over the platform's launch-ticket language — otherwise there'd be no way to
+ *  preview a language from inside the real embed. */
 function hasLangParam() {
   if (typeof window === 'undefined') return false;
-  return new URLSearchParams(window.location.search).has('lang');
+  return isLang(new URLSearchParams(window.location.search).get('lang'));
 }
 
 function detectLang() {
@@ -46,7 +56,7 @@ const I18nContext = createContext(null);
 export function I18nProvider({ children }) {
   const [lang, setLangState] = useState(detectLang);
 
-  const setLang = (code) => {
+  const setLang = useCallback((code) => {
     if (!isLang(code)) return;
     setLangState(code);
     try {
@@ -54,24 +64,22 @@ export function I18nProvider({ children }) {
     } catch {
       // storage blocked — the in-memory state still updates for this session
     }
-  };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // Platform-driven auto-switch: only applies when there's no explicit
-  // ?lang= override, so a manual in-game choice always wins on reload.
+  // The platform sends the player's account language on the launch ticket, and
+  // it wins over an in-game override on every launch. It arrives asynchronously
+  // — and possibly before React mounted, which is why session.js listens at
+  // module load and replays what it caught to late subscribers.
   useEffect(() => {
     if (hasLangParam()) return;
-    let cancelled = false;
-    platformLanguagePromise.then((platformLang) => {
-      if (!cancelled && isLang(platformLang)) setLangState(platformLang);
+    return onPlatformPrefs(({ language }) => {
+      if (isLang(language)) setLang(language);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }, [setLang]);
 
   const t = useMemo(() => {
     const dict = DICTS[lang] || DICTS.en;

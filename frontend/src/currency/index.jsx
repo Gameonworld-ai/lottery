@@ -1,16 +1,33 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { platformLanguagePromise } from '../services/session';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { onPlatformPrefs } from '../services/session';
 import { fetchLkrPerUsd, readCachedRate, FALLBACK_LKR_PER_USD } from './rate';
 
 export const CURRENCIES = [
   { code: 'chips', short: 'G' },
-  { code: 'lkr', short: 'Rs' },
+  { code: 'lkr', short: 'LKR' },
 ];
 
 const STORAGE_KEY = 'lottery_currency';
 
-// 1 chip == 1 USD by design — selecting/being detected as Sinhala defaults
-// the display to LKR; every other language defaults to raw chips.
+/**
+ * Which display unit a platform currency code maps onto. The platform talks in
+ * real-world currencies; anything that isn't rupees renders in chips, which is
+ * the platform's own unit (1 chip = 1 USD) and the only other thing we can draw.
+ * So `LKR` → rupees, `USD` (or anything else) → GameOn chips.
+ */
+export function currencyForPlatform(code) {
+  return String(code).toLowerCase() === 'lkr' ? 'lkr' : 'chips';
+}
+
+// Fallback for a platform old enough to send only a language: Sinhala implies a
+// Sri Lankan player, so rupees. Used only when no `currency` came with it.
 export function currencyForLanguage(lang) {
   return lang === 'si' ? 'lkr' : 'chips';
 }
@@ -19,9 +36,11 @@ function isCurrency(code) {
   return CURRENCIES.some((c) => c.code === code);
 }
 
+/** An explicit `?currency=` beats the platform's launch ticket, so a currency
+ *  can still be previewed from inside the real embed. */
 function hasCurrencyParam() {
   if (typeof window === 'undefined') return false;
-  return new URLSearchParams(window.location.search).has('currency');
+  return isCurrency(new URLSearchParams(window.location.search).get('currency'));
 }
 
 function detectCurrency() {
@@ -46,7 +65,7 @@ export function CurrencyProvider({ children }) {
   const [currency, setCurrencyState] = useState(detectCurrency);
   const [rate, setRate] = useState(() => readCachedRate() || FALLBACK_LKR_PER_USD);
 
-  const setCurrency = (code) => {
+  const setCurrency = useCallback((code) => {
     if (!isCurrency(code)) return;
     setCurrencyState(code);
     try {
@@ -54,7 +73,7 @@ export function CurrencyProvider({ children }) {
     } catch {
       // storage blocked — in-memory state still updates for this session
     }
-  };
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.currency = currency;
@@ -66,24 +85,26 @@ export function CurrencyProvider({ children }) {
     });
   }, []);
 
-  // Platform-driven default: only applies when there's no explicit
-  // ?currency= override, so a manual in-game choice always wins on reload.
+  // The platform's launch ticket carries the account's currency, and that wins
+  // on every launch — a player who switched units in the menu is back on the
+  // platform's own currency the next time they open the game. The language is
+  // only consulted when the message carried no currency at all.
+  //
+  // Goes through `setCurrency`, not the raw state setter, so the unit is already
+  // right on the first paint of the *next* launch, before the message lands.
   useEffect(() => {
     if (hasCurrencyParam()) return;
-    let cancelled = false;
-    platformLanguagePromise.then((platformLang) => {
-      if (!cancelled && platformLang) setCurrency(currencyForLanguage(platformLang));
+    return onPlatformPrefs(({ language, currency: platformCurrency }) => {
+      if (platformCurrency) setCurrency(currencyForPlatform(platformCurrency));
+      else if (language) setCurrency(currencyForLanguage(language));
     });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }, [setCurrency]);
 
   const fmt = useMemo(() => {
     return (chips, opts = {}) => {
       const amount = Number(chips) || 0;
       if (currency === 'lkr') {
-        return `Rs ${Math.round(amount * rate).toLocaleString('en-US')}`;
+        return `LKR ${Math.round(amount * rate).toLocaleString('en-US')}`;
       }
       return opts.short ? amount.toFixed(0) : amount.toFixed(2);
     };
