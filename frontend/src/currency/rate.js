@@ -7,9 +7,12 @@
  *   3. A live fetch on CurrencyProvider mount, which refreshes the cache.
  */
 
-const RATE_URL =
-  import.meta.env.VITE_FX_RATE_URL ||
-  'https://backend-api.gameonworld.ai/api/open/v1/exchange-rate/latest?currency=USD';
+// Platform backend host — differs between dev and prod, so it comes from the
+// environment rather than being compiled in.
+const GAMEON_BACKEND_URL =
+  import.meta.env.VITE_GAMEON_BACKEND_URL || 'https://backend-api.gameonworld.ai';
+
+const RATE_URL = `${GAMEON_BACKEND_URL.replace(/\/+$/, '')}/api/open/v1/exchange-rate/latest?currency=USD`;
 
 const TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const STORAGE_KEY = 'lottery_fx_rate';
@@ -45,7 +48,7 @@ export async function fetchLkrPerUsd() {
     const r = await fetch(RATE_URL);
     if (!r.ok) return null;
     const body = await r.json();
-    const rate = body?.content?.buyingRate;
+    const rate = body?.content?.rate;
     if (!isSaneRate(rate)) return null;
     writeCachedRate(rate);
     return rate;
