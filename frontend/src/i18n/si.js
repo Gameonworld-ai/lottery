@@ -69,7 +69,7 @@ export const si = {
   'winner.keepUpGoodWork': 'මෙලෙසම දිගටම ක්‍රීඩා කරන්න!',
   'winner.winningNumberLabel': 'ජයග්‍රාහී අංකය: {number}',
   'winner.betterLuckNextTime': 'ඊළඟ වතාවේ වාසනාව හොඳින් යාවි!',
-  'winner.nextRound': 'ඊළඟ වටය',
+  'winner.nextRound': 'නැවත ක්‍රීඩා කරන්​න',
   'winner.backHome': 'මුල් පිටුවට',
 
   'loser.betterLuckNextTime': 'ඊළඟ වතාවේ වාසනාව හොඳින් යාවි!',

@@ -69,7 +69,7 @@ export const en = {
   'winner.keepUpGoodWork': 'Keep up the awesome work!',
   'winner.winningNumberLabel': 'Winning Number: {number}',
   'winner.betterLuckNextTime': 'Better luck next time!',
-  'winner.nextRound': 'Next Round',
+  'winner.nextRound': 'Play Again',
   'winner.backHome': 'Back Home',
 
   'loser.betterLuckNextTime': 'Better Luck Next Time!',

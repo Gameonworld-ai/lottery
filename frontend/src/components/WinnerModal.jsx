@@ -163,9 +163,6 @@ export function WinnerModal({ open, winner, winningNumber, poolAmount, isYou, sk
                     <button className="btn btn-primary-alt" onClick={onClose}>
                       {t('winner.nextRound')}
                     </button>
-                    <button className="btn btn-ghost-alt" onClick={onClose}>
-                      {t('winner.backHome')}
-                    </button>
                   </div>
                 </div>
               </>
