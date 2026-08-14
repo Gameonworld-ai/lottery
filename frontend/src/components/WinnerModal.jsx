@@ -109,6 +109,15 @@ export function WinnerModal({ open, winner, winningNumber, poolAmount, isYou, sk
             exit={{ y: 20, opacity: 0, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 280, damping: 22 }}
           >
+            <button
+              type="button"
+              className="winner-close-btn"
+              onClick={onClose}
+              aria-label={t('common.close')}
+            >
+              ✕
+            </button>
+
             {isDrawing ? (
               <div style={{ padding: '60px 20px', background: 'var(--grad-primary)', color: 'white', height: '100%' }}>
                 <div className="sunburst-bg" />
