@@ -22,6 +22,39 @@ export const sessionTokenPromise = new Promise((resolve) => {
   resolveSessionToken = resolve;
 });
 
+/**
+ * The language and currency the platform wants this launch rendered in, exactly
+ * as they arrived (lowercased); either is null when the message omitted it.
+ *
+ * @typedef {{ language: string | null, currency: string | null }} PlatformPrefs
+ */
+
+/** @type {PlatformPrefs | null} */
+let latestPrefs = null;
+const prefsListeners = new Set();
+
+/**
+ * Subscribes to the platform's launch preferences. Fires immediately if a launch
+ * message already arrived (the listener is attached at module load, so it
+ * usually has), and again for every later message.
+ *
+ * The platform is the authority on every launch: whatever it sends wins over the
+ * player's in-game menu choice, so leaving the game and coming back always
+ * restores the account's own language and currency. A callback rather than a
+ * promise because the platform may post more than once per launch, and the last
+ * word has to be the one that sticks.
+ *
+ * @param {(prefs: PlatformPrefs) => void} cb
+ * @returns {() => void} unsubscribe
+ */
+export function onPlatformPrefs(cb) {
+  prefsListeners.add(cb);
+  if (latestPrefs) cb(latestPrefs);
+  return () => {
+    prefsListeners.delete(cb);
+  };
+}
+
 /** The token if we already have one, else null. Never throws. */
 export function getSessionToken() {
   return sessionToken;
@@ -64,6 +97,16 @@ function handleMessage(event) {
   if (event.source !== window.parent) return;
   const data = event.data;
   if (!data || data.type !== 'GAMEON_LAUNCH_TICKET') return;
+
+  // Handled before the ticket check so a message carrying only a language or
+  // currency still applies.
+  const language = typeof data.language === 'string' ? data.language.toLowerCase() : null;
+  const currency = typeof data.currency === 'string' ? data.currency.toLowerCase() : null;
+  if (language || currency) {
+    latestPrefs = { language, currency };
+    for (const cb of prefsListeners) cb(latestPrefs);
+  }
+
   if (typeof data.ticket !== 'string') return;
 
   exchangeLaunchTicket(data.ticket)
