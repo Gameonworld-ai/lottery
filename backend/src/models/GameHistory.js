@@ -13,6 +13,7 @@ const GameHistorySchema = new Schema(
       type: [
         {
           number: Number,
+          betUuid: String,
           userUuid: String,
           userName: String,
           purchasedAt: Date,

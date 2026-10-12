@@ -3,6 +3,7 @@ const { Schema, model } = require('mongoose');
 const PurchaseSchema = new Schema(
   {
     number: { type: Number, required: true },
+    betUuid: { type: String },
     userUuid: { type: String, required: true },
     userName: { type: String, default: '' },
     purchasedAt: { type: Date, default: Date.now },
