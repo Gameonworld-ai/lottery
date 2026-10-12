@@ -5,6 +5,7 @@ const NumberPurchaseSchema = new Schema(
     gameSessionUuid: { type: String, required: true, index: true },
     roundId: { type: String, required: true, index: true },
     number: { type: Number, required: true },
+    betUuid: { type: String, index: true },
     userUuid: { type: String, required: true, index: true },
     userName: { type: String, default: '' },
     amount: { type: Number, required: true },

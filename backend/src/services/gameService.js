@@ -246,15 +246,19 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
   // When we have a sessionToken we send that instead of userUuid — the platform
   // derives the payer from the token itself and does not trust a plain uuid,
   // since that is exactly the field a player can spoof client-side.
+  //
+  // Each bet gets its own betUuid, sent as sessionUuid here and reused when the
+  // bet is settled so GameOn can match the settlement to this exact bet.
+  const betUuid = uuidv4();
   const validationPayload = sessionToken
     ? {
-        sessionUuid: state.roundId,
+        sessionUuid: betUuid,
         sessionToken,
         gameSessionUuid,
         amount: config.game.numberPrice,
       }
     : {
-        sessionUuid: state.roundId,
+        sessionUuid: betUuid,
         userUuid,
         gameSessionUuid,
         amount: config.game.numberPrice,
@@ -293,6 +297,7 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
       gameSessionUuid,
       roundId: state.roundId,
       number: numericNumber,
+      betUuid,
       userUuid,
       userName: player.name,
       amount: config.game.numberPrice,
@@ -330,6 +335,7 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
     $push: {
       purchasedNumbers: {
         number: numericNumber,
+        betUuid,
         userUuid,
         userName: player.name,
         purchasedAt: new Date(),
@@ -374,24 +380,28 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
       console.error('[gameService] credit winner failed', err.message);
     }
 
+    // Settle each bet individually against the betUuid it was registered with.
+    // The winning bet wins the pool minus its own stake; every other bet is
+    // captured. If only one player bet, nobody else's money is in the pool, so
+    // every bet settles as WIN 0.
     try {
-      const userBets = {};
-      for (const p of state.purchasedNumbers) {
-        if (!userBets[p.userUuid]) userBets[p.userUuid] = 0;
-        userBets[p.userUuid] += config.game.numberPrice;
-      }
-
-      const bettorUuids = Object.keys(userBets);
-      if (bettorUuids.length === 1) {
-        await walletService.updateUserCoinAction(bettorUuids[0], 'WIN', 0, state.roundId);
-      } else {
-        for (const [uuid, betAmount] of Object.entries(userBets)) {
-          if (uuid === winner.uuid) {
-            const amountWon = state.poolAmount - betAmount;
-            await walletService.updateUserCoinAction(uuid, 'WIN', amountWon, state.roundId);
-          } else {
-            await walletService.updateUserCoinAction(uuid, 'CAPTURE', betAmount, state.roundId);
-          }
+      const singleBettor =
+        new Set(state.purchasedNumbers.map((p) => p.userUuid)).size === 1;
+      for (const [i, p] of state.purchasedNumbers.entries()) {
+        // Bets placed before betUuid existed fall back to the round id.
+        const betUuid = p.betUuid || state.roundId;
+        if (singleBettor) {
+          await walletService.updateUserCoinAction(p.userUuid, 'WIN', 0, betUuid);
+        } else if (i === idx) {
+          const amountWon = state.poolAmount - config.game.numberPrice;
+          await walletService.updateUserCoinAction(p.userUuid, 'WIN', amountWon, betUuid);
+        } else {
+          await walletService.updateUserCoinAction(
+            p.userUuid,
+            'CAPTURE',
+            config.game.numberPrice,
+            betUuid
+          );
         }
       }
     } catch (apiErr) {
