@@ -47,6 +47,8 @@ export const en = {
   'purchase.price': 'Price',
   'purchase.walletBalance': 'Wallet Balance',
   'purchase.insufficientBalance': 'Insufficient balance. Top up your wallet to continue.',
+  'purchase.free': 'Free',
+  'purchase.confirmFree': 'Confirm\nFree entry',
   'purchase.confirmWithPrice': 'Confirm\n{price}',
 
   'sidebar.player': 'Player',

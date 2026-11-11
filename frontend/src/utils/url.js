@@ -10,10 +10,11 @@ export function readSessionParams() {
 export function formatTime(ms) {
   if (ms == null || Number.isNaN(ms)) return '--:--:--';
   const total = Math.max(Math.ceil(ms / 1000), 0);
-  const hh = Math.floor(total / 3600).toString().padStart(2, '0');
+  const days = Math.floor(total / 86400);
+  const hh = Math.floor((total % 86400) / 3600).toString().padStart(2, '0');
   const mm = Math.floor((total % 3600) / 60).toString().padStart(2, '0');
   const ss = (total % 60).toString().padStart(2, '0');
-  return `${hh}:${mm}:${ss}`;
+  return days > 0 ? `${days}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`;
 }
 
 export function initials(name) {

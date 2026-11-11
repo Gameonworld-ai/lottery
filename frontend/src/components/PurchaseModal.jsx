@@ -7,7 +7,8 @@ import { useCurrency } from '../currency/index.jsx';
 export function PurchaseModal({ open, number, price, balance, submitting, onConfirm, onClose }) {
   const t = useT();
   const { fmt } = useCurrency();
-  const insufficient = balance != null && price != null && balance < price;
+  const free = !price;
+  const insufficient = !free && balance != null && balance < price;
   return (
     <AnimatePresence>
       {open && (
@@ -38,7 +39,7 @@ export function PurchaseModal({ open, number, price, balance, submitting, onConf
               </div>
               <div className="modal-row">
                 <span className="label">{t('purchase.price')}</span>
-                <span className="value"><Money amount={price} /></span>
+                <span className="value">{free ? t('purchase.free') : <Money amount={price} />}</span>
               </div>
               <div className="modal-row">
                 <span className="label">{t('purchase.walletBalance')}</span>
@@ -63,7 +64,7 @@ export function PurchaseModal({ open, number, price, balance, submitting, onConf
                 onClick={onConfirm}
                 disabled={submitting || insufficient}
               >
-                {submitting ? <span className="spinner" /> : t('purchase.confirmWithPrice', { price: fmt(price) })}
+                {submitting ? <span className="spinner" /> : (free ? t('purchase.confirmFree') : t('purchase.confirmWithPrice', { price: fmt(price) }))}
               </button>
             </div>
           </motion.div>

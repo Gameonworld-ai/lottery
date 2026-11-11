@@ -110,9 +110,18 @@ export function CurrencyProvider({ children }) {
     };
   }, [currency, rate]);
 
+  // A fixed LKR amount (the cash prize): shown as rupees in LKR mode, and as its
+  // chip (USD) equivalent in chips mode.
+  const fmtLkr = useMemo(() => {
+    return (lkr, opts = {}) =>
+      currency === 'lkr'
+        ? `LKR ${Math.round(Number(lkr) || 0).toLocaleString('en-US')}`
+        : fmt((Number(lkr) || 0) / rate, opts);
+  }, [currency, rate, fmt]);
+
   const value = useMemo(
-    () => ({ currency, setCurrency, rate, fmt }),
-    [currency, rate, fmt]
+    () => ({ currency, setCurrency, rate, fmt, fmtLkr }),
+    [currency, rate, fmt, fmtLkr]
   );
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;

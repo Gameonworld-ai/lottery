@@ -59,7 +59,7 @@ The response contains a `links` array — open one in a browser to join as that 
 
 ## Game Rules
 - 50 numbers, $1 each (configurable)
-- The round timer (default 2h) starts the moment the first number is purchased
+- The round timer (default 1 week) starts the moment the first number is purchased
 - A purchased number is locked for everyone for the remainder of the round
 - When the timer expires, a random ticket holder wins the **entire pool**
 - The board automatically resets and a new round begins

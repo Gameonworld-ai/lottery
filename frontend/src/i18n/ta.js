@@ -47,6 +47,8 @@ export const ta = {
   'purchase.price': 'விலை',
   'purchase.walletBalance': 'பணப்பை இருப்பு',
   'purchase.insufficientBalance': 'போதிய இருப்பு இல்லை. தொடர உங்கள் பணப்பையை நிரப்பவும்.',
+  'purchase.free': 'இலவசம்',
+  'purchase.confirmFree': 'உறுதிப்படுத்து\nஇலவச நுழைவு',
   'purchase.confirmWithPrice': 'உறுதிப்படுத்து\n{price}',
 
   'sidebar.player': 'வீரர்',

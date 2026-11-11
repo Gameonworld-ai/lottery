@@ -47,6 +47,8 @@ export const si = {
   'purchase.price': 'මිල',
   'purchase.walletBalance': 'පසුම්බි ශේෂය',
   'purchase.insufficientBalance': 'ප්‍රමාණවත් ශේෂයක් නැත. ඉදිරියට යාමට පසුම්බියට මුදල් එකතු කරන්න.',
+  'purchase.free': 'නොමිලේ',
+  'purchase.confirmFree': 'තහවුරු කරන්න\nනොමිලේ ඇතුළුවීම',
   'purchase.confirmWithPrice': 'තහවුරු කරන්න\n{price}',
 
   'sidebar.player': 'ක්‍රීඩකයා',

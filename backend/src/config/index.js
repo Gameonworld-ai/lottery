@@ -5,7 +5,7 @@ const toInt = (v, fallback) => {
   return Number.isFinite(n) ? n : fallback;
 };
 
-const hours = toInt(process.env.GAME_INTERVAL_HOURS, 2);
+const hours = toInt(process.env.GAME_INTERVAL_HOURS, 168);
 const minutes = toInt(process.env.GAME_INTERVAL_MINUTES, 0);
 const intervalMs = (hours * 60 + minutes) * 60 * 1000;
 
@@ -22,7 +22,9 @@ const config = {
     intervalHours: hours,
     intervalMinutes: minutes,
     numberCount: toInt(process.env.NUMBER_COUNT, 50),
-    numberPrice: toInt(process.env.NUMBER_PRICE, 1),
+    numberPrice: toInt(process.env.NUMBER_PRICE, 0), // free entry
+    // Fixed cash prize per round, in LKR (paid out in chips at the live rate).
+    prizeLkr: toInt(process.env.PRIZE_LKR, 10000),
   },
 
   wallet: {

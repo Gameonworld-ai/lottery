@@ -3,7 +3,7 @@ import { formatTime } from '../utils/url';
 import { useT } from '../i18n/index.jsx';
 import { Money } from '../currency/Money.jsx';
 
-function PoolStat({ pool, children, mobileBar }) {
+function PoolStat({ pool, prizeLkr, children, mobileBar }) {
   const t = useT();
   return (
     <div className="stat-card hero-main-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', padding: '24px' }}>
@@ -14,7 +14,7 @@ function PoolStat({ pool, children, mobileBar }) {
 
         <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}>
           <div>
-            <div className="stat-value gold" style={{ textAlign: 'left', marginBottom: 12 }}><Money amount={pool ?? 0} /></div>
+            <div className="stat-value gold" style={{ textAlign: 'left', marginBottom: 12 }}><Money amount={pool ?? 0} lkr={prizeLkr} /></div>
             <div className="hero-badges-row" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
               <div style={{ padding: '6px 14px', borderRadius: 999, background: 'rgba(255,255,255,0.2)', fontSize: 13, fontWeight: 600 }}>
                 {t('hero.winnerTakesAll')}
@@ -38,7 +38,7 @@ function PoolStat({ pool, children, mobileBar }) {
   );
 }
 
-function MobileInlineStats({ pool, remainingMs, intervalMs, started, purchased, total }) {
+function MobileInlineStats({ pool, prizeLkr, remainingMs, intervalMs, started, purchased, total }) {
   const t = useT();
   const danger = remainingMs != null && remainingMs <= 30_000;
   const display = !started || remainingMs == null ? t('hero.ready') : formatTime(remainingMs);
@@ -47,7 +47,7 @@ function MobileInlineStats({ pool, remainingMs, intervalMs, started, purchased, 
     <div className="hero-mobile-inline">
       <div className="hero-mobile-stat">
         <span className="hero-mobile-label">{t('hero.pool')}</span>
-        <span className="hero-mobile-value"><Money amount={pool ?? 0} short /></span>
+        <span className="hero-mobile-value"><Money amount={pool ?? 0} lkr={prizeLkr} short /></span>
       </div>
       <div className="hero-mobile-divider" />
       <div className={`hero-mobile-stat ${danger ? 'danger-active' : ''}`}>
@@ -104,9 +104,11 @@ export function Hero({ state, remainingMs }) {
     <section className="hero" style={{ display: 'block', padding: '16px' }}>
       <PoolStat
         pool={state?.poolAmount}
+        prizeLkr={state?.prizeLkr}
         mobileBar={
           <MobileInlineStats
             pool={state?.poolAmount}
+            prizeLkr={state?.prizeLkr}
             remainingMs={remainingMs}
             intervalMs={state?.intervalMs}
             started={state?.timerStarted}
