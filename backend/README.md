@@ -20,6 +20,7 @@ npm start
 | `GAME_INTERVAL_MINUTES` | 0 | Round duration (added to hours) |
 | `NUMBER_COUNT` | 50 | Numbers in the grid |
 | `NUMBER_PRICE` | 1 | Cost per ticket |
+| `ONE_NUMBER_PER_USER` | true | Limit each player to one number per round (`true`/`false`) |
 | `WALLET_API_BASE_URL` | — | Leave empty for in-memory mock wallet |
 | `WALLET_API_KEY` | — | Bearer token |
 | `WALLET_BALANCE_PATH` | `/wallet/balance` | Override per provider |

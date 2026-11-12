@@ -26,6 +26,8 @@ export const si = {
   'app.challengerAppeared': 'අභියෝගකයෙක් පෙනී සිටියි',
   'app.insufficientBalance': 'ප්‍රමාණවත් ශේෂයක් නැත',
   'app.topUpWallet': 'ටිකට්පතක් මිලදී ගැනීමට ඔබේ පසුම්බියට මුදල් එකතු කරන්න.',
+  'app.oneNumberLimit': 'එක් වටයකට එක් අංකයක් පමණි',
+  'app.oneNumberLimitMessage': "ඔබ මෙම වටය සඳහා දැනටමත් ඔබේ අංකය තෝරාගෙන ඇත.",
 
   'hero.prizePool': 'ත්‍යාග මුදල',
   'hero.winnerTakesAll': 'ජයග්‍රාහකයාට සියල්ල ✨',

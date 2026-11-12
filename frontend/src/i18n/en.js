@@ -26,6 +26,8 @@ export const en = {
   'app.challengerAppeared': 'A challenger appeared',
   'app.insufficientBalance': 'Insufficient balance',
   'app.topUpWallet': 'Top up your wallet to buy a ticket.',
+  'app.oneNumberLimit': 'Only one number per round',
+  'app.oneNumberLimitMessage': "You've already picked your number for this round.",
 
   'hero.prizePool': 'Prize Pool',
   'hero.winnerTakesAll': 'Winner takes all ✨',

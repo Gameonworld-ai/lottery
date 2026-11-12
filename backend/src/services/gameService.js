@@ -114,6 +114,7 @@ function buildPublicState(session, state) {
     intervalMs: config.game.intervalMs,
     numberPrice: config.game.numberPrice,
     numberCount: config.game.numberCount,
+    oneNumberPerUser: config.game.oneNumberPerUser,
   };
 }
 
@@ -265,6 +266,18 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
   if (state.purchasedNumbers.some((p) => p.number === numericNumber)) {
     const err = new Error('Number already purchased');
     err.status = 409;
+    throw err;
+  }
+
+  // Safe against double-clicks: purchases for the same user+session are
+  // serialized by runExclusive, so this check sees any prior purchase.
+  if (
+    config.game.oneNumberPerUser &&
+    state.purchasedNumbers.some((p) => p.userUuid === userUuid)
+  ) {
+    const err = new Error('You can only buy one number per round');
+    err.status = 409;
+    err.code = 'ONE_NUMBER_PER_USER';
     throw err;
   }
 

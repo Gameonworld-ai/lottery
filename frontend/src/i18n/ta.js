@@ -26,6 +26,8 @@ export const ta = {
   'app.challengerAppeared': 'ஒரு போட்டியாளர் தோன்றினார்',
   'app.insufficientBalance': 'போதிய இருப்பு இல்லை',
   'app.topUpWallet': 'டிக்கெட் வாங்க உங்கள் பணப்பையை நிரப்பவும்.',
+  'app.oneNumberLimit': 'ஒரு சுற்றுக்கு ஒரு எண் மட்டுமே',
+  'app.oneNumberLimitMessage': "இந்தச் சுற்றுக்கான உங்கள் எண்ணை ஏற்கனவே தேர்ந்தெடுத்துவிட்டீர்கள்.",
 
   'hero.prizePool': 'பரிசுத் தொகை',
   'hero.winnerTakesAll': 'வெற்றியாளருக்கு அனைத்தும் ✨',

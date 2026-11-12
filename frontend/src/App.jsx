@@ -122,6 +122,17 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
         );
         return;
       }
+      if (
+        game.state?.oneNumberPerUser &&
+        (game.state.numbers || []).some((n) => n.purchased && n.owner?.uuid === uuid)
+      ) {
+        push({
+          type: 'error',
+          title: t('app.oneNumberLimit'),
+          message: t('app.oneNumberLimitMessage'),
+        });
+        return;
+      }
       if ((game.state?.numberPrice ?? 0) > 0 && game.balance != null && game.balance < game.state.numberPrice) {
         push({
           type: 'error',
@@ -132,7 +143,7 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
       }
       setPurchaseTarget(tile);
     },
-    [spectator, game.balance, game.state, push, t]
+    [spectator, uuid, game.balance, game.state, push, t]
   );
 
   const handleConfirmPurchase = useCallback(() => {
