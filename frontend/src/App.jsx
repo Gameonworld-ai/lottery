@@ -21,7 +21,7 @@ const LOGIN_REDIRECT_URL =
 
 function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
   const t = useT();
-  const { fmt } = useCurrency();
+  const { fmt, fmtLkr } = useCurrency();
   const [purchaseTarget, setPurchaseTarget] = useState(null);
   const [winnerInfo, setWinnerInfo] = useState(null);
   const [testModal, setTestModal] = useState(null);
@@ -39,13 +39,13 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
         message: info?.winner
           ? t('app.tookHome', {
               name: isYou ? t('common.you') : info.winner.name,
-              amount: fmt(info.poolAmount),
+              amount: info.prizeLkr != null ? fmtLkr(info.prizeLkr) : fmt(info.poolAmount),
             })
           : t('app.noTicketsPurchased'),
         duration: 5000,
       });
     },
-    [uuid, push, t, fmt]
+    [uuid, push, t, fmt, fmtLkr]
   );
 
   const handlePurchaseError = useCallback(
@@ -122,7 +122,18 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
         );
         return;
       }
-      if (game.balance != null && game.balance < (game.state?.numberPrice ?? 1)) {
+      if (
+        game.state?.oneNumberPerUser &&
+        (game.state.numbers || []).some((n) => n.purchased && n.owner?.uuid === uuid)
+      ) {
+        push({
+          type: 'error',
+          title: t('app.oneNumberLimit'),
+          message: t('app.oneNumberLimitMessage'),
+        });
+        return;
+      }
+      if ((game.state?.numberPrice ?? 0) > 0 && game.balance != null && game.balance < game.state.numberPrice) {
         push({
           type: 'error',
           title: t('app.insufficientBalance'),
@@ -132,7 +143,7 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
       }
       setPurchaseTarget(tile);
     },
-    [spectator, game.balance, game.state, push, t]
+    [spectator, uuid, game.balance, game.state, push, t]
   );
 
   const handleConfirmPurchase = useCallback(() => {
@@ -242,6 +253,7 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
         winner={testModal ? { uuid, name: 'Test Winner' } : winnerInfo?.winner}
         winningNumber={testModal ? 77 : winnerInfo?.winningNumber}
         poolAmount={testModal ? 500 : winnerInfo?.poolAmount}
+        prizeLkr={testModal ? 10000 : winnerInfo?.prizeLkr}
         isYou={testModal ? testModal === 'win' : winnerInfo?.winner?.uuid === uuid}
         skipDrawing={Boolean(testModal)}
         onClose={() => { setWinnerInfo(null); setTestModal(null); }}
@@ -252,6 +264,7 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
         winner={testModal ? { uuid: 'other', name: 'Lucky Bob' } : winnerInfo?.winner}
         winningNumber={testModal ? 77 : winnerInfo?.winningNumber}
         poolAmount={testModal ? 500 : winnerInfo?.poolAmount}
+        prizeLkr={testModal ? 10000 : winnerInfo?.prizeLkr}
         skipDrawing={Boolean(testModal)}
         onClose={() => { setWinnerInfo(null); setTestModal(null); }}
       />

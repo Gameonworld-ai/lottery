@@ -49,7 +49,7 @@ function WinnerRow({ record, currentUuid, profileImage }) {
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 14, fontWeight: 800, color: 'var(--accent-lime)', flexShrink: 0 }}>
-        <Money amount={record.poolAmount} />
+        <Money amount={record.poolAmount} lkr={record.prizeLkr || null} />
       </div>
     </div>
   );

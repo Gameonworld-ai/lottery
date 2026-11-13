@@ -5,9 +5,12 @@ const toInt = (v, fallback) => {
   return Number.isFinite(n) ? n : fallback;
 };
 
-const hours = toInt(process.env.GAME_INTERVAL_HOURS, 2);
+const hours = toInt(process.env.GAME_INTERVAL_HOURS, 168);
 const minutes = toInt(process.env.GAME_INTERVAL_MINUTES, 0);
 const intervalMs = (hours * 60 + minutes) * 60 * 1000;
+
+// Toggle: limit each player to a single number per round.
+const ONE_NUMBER_PER_USER = true;
 
 const env = process.env.NODE_ENV || 'development';
 
@@ -22,7 +25,15 @@ const config = {
     intervalHours: hours,
     intervalMinutes: minutes,
     numberCount: toInt(process.env.NUMBER_COUNT, 50),
-    numberPrice: toInt(process.env.NUMBER_PRICE, 1),
+    numberPrice: toInt(process.env.NUMBER_PRICE, 0), // free entry
+    // Fixed cash prize per round, in LKR (paid out in chips at the live rate).
+    prizeLkr: toInt(process.env.PRIZE_LKR, 10000),
+    // When true, each player may hold at most ONE number per round.
+    // Flip this constant to turn the rule on/off, or override at deploy time
+    // with ONE_NUMBER_PER_USER=true|false.
+    oneNumberPerUser: process.env.ONE_NUMBER_PER_USER
+      ? process.env.ONE_NUMBER_PER_USER === 'true'
+      : ONE_NUMBER_PER_USER,
   },
 
   wallet: {

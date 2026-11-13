@@ -8,6 +8,7 @@ const GameHistorySchema = new Schema(
     winnerName: { type: String, default: '' },
     winningNumber: { type: Number, default: null },
     poolAmount: { type: Number, default: 0 },
+    prizeLkr: { type: Number, default: 0 },
     totalPurchases: { type: Number, default: 0 },
     purchases: {
       type: [

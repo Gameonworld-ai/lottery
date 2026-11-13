@@ -126,6 +126,7 @@ async function getTopWinner(req, res) {
       profileImage,
       winningNumber: record.winningNumber,
       poolAmount: record.poolAmount,
+      prizeLkr: record.prizeLkr,
       roundId: record.roundId,
       gameSessionUuid: record.gameSessionUuid,
       completedAt: record.completedAt,

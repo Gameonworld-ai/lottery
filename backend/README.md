@@ -16,10 +16,11 @@ npm start
 | --- | --- | --- |
 | `PORT` | 5000 | HTTP/Socket.io port |
 | `MONGODB_URI` | `mongodb://localhost:27017/lottery-game` | Mongo connection |
-| `GAME_INTERVAL_HOURS` | 2 | Round duration |
+| `GAME_INTERVAL_HOURS` | 168 | Round duration (1 week) |
 | `GAME_INTERVAL_MINUTES` | 0 | Round duration (added to hours) |
 | `NUMBER_COUNT` | 50 | Numbers in the grid |
 | `NUMBER_PRICE` | 1 | Cost per ticket |
+| `ONE_NUMBER_PER_USER` | true | Limit each player to one number per round (`true`/`false`) |
 | `WALLET_API_BASE_URL` | — | Leave empty for in-memory mock wallet |
 | `WALLET_API_KEY` | — | Bearer token |
 | `WALLET_BALANCE_PATH` | `/wallet/balance` | Override per provider |

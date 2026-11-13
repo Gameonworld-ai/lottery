@@ -26,6 +26,8 @@ export const ta = {
   'app.challengerAppeared': 'ஒரு போட்டியாளர் தோன்றினார்',
   'app.insufficientBalance': 'போதிய இருப்பு இல்லை',
   'app.topUpWallet': 'டிக்கெட் வாங்க உங்கள் பணப்பையை நிரப்பவும்.',
+  'app.oneNumberLimit': 'ஒரு சுற்றுக்கு ஒரு எண் மட்டுமே',
+  'app.oneNumberLimitMessage': "இந்தச் சுற்றுக்கான உங்கள் எண்ணை ஏற்கனவே தேர்ந்தெடுத்துவிட்டீர்கள்.",
 
   'hero.prizePool': 'பரிசுத் தொகை',
   'hero.winnerTakesAll': 'வெற்றியாளருக்கு அனைத்தும் ✨',
@@ -47,6 +49,8 @@ export const ta = {
   'purchase.price': 'விலை',
   'purchase.walletBalance': 'பணப்பை இருப்பு',
   'purchase.insufficientBalance': 'போதிய இருப்பு இல்லை. தொடர உங்கள் பணப்பையை நிரப்பவும்.',
+  'purchase.free': 'இலவசம்',
+  'purchase.confirmFree': 'உறுதிப்படுத்து\nஇலவச நுழைவு',
   'purchase.confirmWithPrice': 'உறுதிப்படுத்து\n{price}',
 
   'sidebar.player': 'வீரர்',

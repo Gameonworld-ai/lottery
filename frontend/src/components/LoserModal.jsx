@@ -33,7 +33,7 @@ function RainDrop({ count = 30 }) {
   );
 }
 
-export function LoserModal({ open, winner, winningNumber, poolAmount, skipDrawing, onClose }) {
+export function LoserModal({ open, winner, winningNumber, poolAmount, prizeLkr, skipDrawing, onClose }) {
   const t = useT();
   const [isDrawing, setIsDrawing] = React.useState(true);
   const [spinNumber, setSpinNumber] = React.useState(0);

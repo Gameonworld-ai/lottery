@@ -8,6 +8,34 @@ const sessionTokenService = require('./sessionTokenService');
 const config = require('../config');
 const axios = require('axios');
 
+// --- Prize: fixed LKR amount, settled in chips (1 chip = 1 USD) -------------
+const FALLBACK_LKR_PER_USD = 332;
+const RATE_TTL_MS = 6 * 60 * 60 * 1000;
+let cachedRate = null;
+
+async function getLkrPerChip() {
+  if (cachedRate && Date.now() - cachedRate.at < RATE_TTL_MS) return cachedRate.rate;
+  try {
+    const { data } = await axios.get(
+      `${config.gameonBackendUrl}/api/open/v1/exchange-rate/latest?currency=USD`,
+      { timeout: 5000 }
+    );
+    const rate = data?.content?.rate;
+    if (typeof rate === 'number' && Number.isFinite(rate) && rate > 0) {
+      cachedRate = { rate, at: Date.now() };
+      return rate;
+    }
+  } catch (err) {
+    console.error('[gameService] exchange rate fetch failed:', err.message);
+  }
+  return cachedRate?.rate || FALLBACK_LKR_PER_USD;
+}
+
+async function prizeInChips() {
+  const rate = await getLkrPerChip();
+  return Math.round((config.game.prizeLkr / rate) * 100) / 100;
+}
+
 const sessionTimers = new Map();
 const tickIntervals = new Map();
 
@@ -59,7 +87,7 @@ async function createRoundState(gameSessionUuid, io) {
     purchasedNumbers: [],
     deadline,
     sessionStartTime: new Date(),
-    poolAmount: 0,
+    poolAmount: await prizeInChips(),
     timerStarted: true,
     completed: false,
   });
@@ -79,12 +107,14 @@ function buildPublicState(session, state) {
     deadline: state.deadline,
     sessionStartTime: state.sessionStartTime,
     poolAmount: state.poolAmount,
+    prizeLkr: config.game.prizeLkr,
     timerStarted: state.timerStarted,
     numbers: buildGridState(state),
     players: session.players,
     intervalMs: config.game.intervalMs,
     numberPrice: config.game.numberPrice,
     numberCount: config.game.numberCount,
+    oneNumberPerUser: config.game.oneNumberPerUser,
   };
 }
 
@@ -239,6 +269,18 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
     throw err;
   }
 
+  // Safe against double-clicks: purchases for the same user+session are
+  // serialized by runExclusive, so this check sees any prior purchase.
+  if (
+    config.game.oneNumberPerUser &&
+    state.purchasedNumbers.some((p) => p.userUuid === userUuid)
+  ) {
+    const err = new Error('You can only buy one number per round');
+    err.status = 409;
+    err.code = 'ONE_NUMBER_PER_USER';
+    throw err;
+  }
+
   // Validate/register the bet with GameOn BEFORE committing any side effects.
   // Fail-closed: if validation fails or the API is unreachable, reject the bet
   // so it is never placed in the game without backend validation.
@@ -284,12 +326,16 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
     throw err;
   }
 
-  const debitResult = await walletService.debit(userUuid, config.game.numberPrice, {
-    gameSessionUuid,
-    roundId: state.roundId,
-    number: numericNumber,
-    reason: 'lottery_ticket',
-  });
+  // Free entry: nothing to debit, just report the current balance.
+  const debitResult =
+    config.game.numberPrice > 0
+      ? await walletService.debit(userUuid, config.game.numberPrice, {
+          gameSessionUuid,
+          roundId: state.roundId,
+          number: numericNumber,
+          reason: 'lottery_ticket',
+        })
+      : await walletService.getBalance(userUuid);
 
   let purchaseRecord;
   try {
@@ -318,11 +364,13 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
         console.error('[gameService] failed to delete orphan NumberPurchase', delErr.message)
       );
     }
-    await walletService.credit(userUuid, config.game.numberPrice, {
-      gameSessionUuid,
-      roundId: state.roundId,
-      reason: 'rollback_purchase_failed',
-    });
+    if (config.game.numberPrice > 0) {
+      await walletService.credit(userUuid, config.game.numberPrice, {
+        gameSessionUuid,
+        roundId: state.roundId,
+        reason: 'rollback_purchase_failed',
+      });
+    }
     const isDuplicate = e.code === 11000;
     const err = new Error(
       isDuplicate ? 'Number was just purchased by another user' : 'Failed to record purchase'
@@ -341,7 +389,6 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
         purchasedAt: new Date(),
       },
     },
-    $inc: { poolAmount: config.game.numberPrice },
   };
 
   const updatedState = await GameState.findByIdAndUpdate(state._id, update, { new: true });
@@ -381,18 +428,13 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
     }
 
     // Settle each bet individually against the betUuid it was registered with.
-    // The winning bet wins the pool minus its own stake; every other bet is
-    // captured. If only one player bet, nobody else's money is in the pool, so
-    // every bet settles as WIN 0.
+    // Entry is free and the prize is fixed, so the winning bet wins the whole
+    // prize (pool minus a stake of 0) and every other bet captures nothing.
     try {
-      const singleBettor =
-        new Set(state.purchasedNumbers.map((p) => p.userUuid)).size === 1;
       for (const [i, p] of state.purchasedNumbers.entries()) {
         // Bets placed before betUuid existed fall back to the round id.
         const betUuid = p.betUuid || state.roundId;
-        if (singleBettor) {
-          await walletService.updateUserCoinAction(p.userUuid, 'WIN', 0, betUuid);
-        } else if (i === idx) {
+        if (i === idx) {
           const amountWon = state.poolAmount - config.game.numberPrice;
           await walletService.updateUserCoinAction(p.userUuid, 'WIN', amountWon, betUuid);
         } else {
@@ -416,6 +458,7 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
     winnerName: winner?.name || '',
     winningNumber,
     poolAmount: state.poolAmount,
+    prizeLkr: config.game.prizeLkr,
     totalPurchases: state.purchasedNumbers.length,
     purchases: state.purchasedNumbers,
     completedAt: new Date(),
@@ -438,6 +481,7 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
       winner,
       winningNumber,
       poolAmount: state.poolAmount,
+      prizeLkr: config.game.prizeLkr,
       roundId: state.roundId,
       purchasedUserUuids: state.purchasedNumbers.map((n) => n.userUuid),
     });
