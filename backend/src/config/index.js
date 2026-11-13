@@ -79,6 +79,10 @@ const config = {
 
   // Shared secret for frontend → backend HMAC-SHA256 request signing
   frontendSecretKey: process.env.FRONTEND_SECRET_KEY || '',
+
+  // Server-only key for operator endpoints (e.g. force-ending a round). Never
+  // ship this to the frontend; when unset those endpoints are disabled.
+  adminApiKey: process.env.ADMIN_API_KEY || '',
 };
 
 module.exports = config;

@@ -404,10 +404,39 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
   };
 }
 
-async function pickWinnerAndComplete({ gameSessionUuid, io }) {
+// Round completion is serialized per session: the deadline timer and a manual
+// end-round request can arrive together, and only one of them may settle.
+const roundLocks = new Map();
+
+function pickWinnerAndComplete({ gameSessionUuid, io, force = false }) {
+  const key = `round:${gameSessionUuid}`;
+  const prev = roundLocks.get(key) || Promise.resolve();
+  const run = prev.then(
+    () => pickWinnerAndCompleteInner({ gameSessionUuid, io, force }),
+    () => pickWinnerAndCompleteInner({ gameSessionUuid, io, force })
+  );
+  const tail = run.catch(() => {});
+  roundLocks.set(key, tail);
+  tail.then(() => {
+    if (roundLocks.get(key) === tail) roundLocks.delete(key);
+  });
+  return run;
+}
+
+async function pickWinnerAndCompleteInner({ gameSessionUuid, io, force }) {
   const found = await getActiveStateBySessionUuid(gameSessionUuid);
   if (!found) return null;
   const { session, state } = found;
+
+  // A timer-driven call that lost the race to a manual end finds the fresh
+  // round here, whose deadline is still ahead — leave it alone.
+  // (1s of slack so a timer firing a hair early still settles its own round.)
+  if (!force && state.deadline && new Date(state.deadline).getTime() - Date.now() > 1000) {
+    return null;
+  }
+
+  // Stop the old round's timer before settling so it can't fire mid-payout.
+  stopSessionTimer(gameSessionUuid);
 
   let winner = null;
   let winningNumber = null;
@@ -493,7 +522,13 @@ async function pickWinnerAndComplete({ gameSessionUuid, io }) {
     }, 5000);
   }
 
-  return { winner, winningNumber, poolAmount: state.poolAmount };
+  return {
+    winner,
+    winningNumber,
+    poolAmount: state.poolAmount,
+    endedRoundId: state.roundId,
+    newRound: buildPublicState(session, newState),
+  };
 }
 
 function scheduleSessionTimer({ gameSessionUuid, deadline, io }) {

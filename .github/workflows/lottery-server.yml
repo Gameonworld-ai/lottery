@@ -153,6 +153,7 @@ jobs:
               -e GAME_INTERVAL_MINUTES="${{ secrets.GAME_INTERVAL_MINUTES }}" \
               -e NUMBER_COUNT="${{ secrets.NUMBER_COUNT }}" \
               -e NUMBER_PRICE="${{ secrets.NUMBER_PRICE }}" \
+              -e ADMIN_API_KEY="${{ secrets.ADMIN_API_KEY }}" \
               -e NODE_ENV="production" \
               -p 5152:5152 \
               --restart unless-stopped \
@@ -259,6 +260,7 @@ jobs:
               -e GAME_INTERVAL_MINUTES="${{ secrets.GAME_INTERVAL_MINUTES }}" \
               -e NUMBER_COUNT="${{ secrets.NUMBER_COUNT }}" \
               -e NUMBER_PRICE="${{ secrets.NUMBER_PRICE }}" \
+              -e ADMIN_API_KEY="${{ secrets.ADMIN_API_KEY }}" \
               -e NODE_ENV="production" \
               --restart unless-stopped \
               ${{ secrets.DOCKERHUB_USERNAME }}/lottery-server:production

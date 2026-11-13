@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const config = require('../config');
 const asyncHandler = require('../middleware/asyncHandler');
 const verifyFrontendSignature = require('../middleware/verifyFrontendSignature');
+const requireAdminKey = require('../middleware/requireAdminKey');
 const roomController = require('../controllers/roomController');
 const gameController = require('../controllers/gameController');
 const walletController = require('../controllers/walletController');
@@ -26,6 +27,10 @@ router.get('/health', (req, res) =>
 router.post('/createRoomV2', asyncHandler(roomController.createRoomV2));
 router.get('/game/status', asyncHandler(gameController.getStatus));
 router.get('/game/top-winner', asyncHandler(gameController.getTopWinner));
+
+// Operator routes — guarded by the server-only ADMIN_API_KEY, not the
+// frontend signature (whose secret ships in the client bundle).
+router.post('/game/end-round', requireAdminKey, asyncHandler(gameController.endRound));
 
 // All routes below require a valid HMAC-SHA256 frontend signature
 router.use(verifyFrontendSignature);

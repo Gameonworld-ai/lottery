@@ -70,6 +70,37 @@ async function purchase(req, res) {
   }
 }
 
+// Operator action: settle the current round now (draw a winner and pay out,
+// exactly as when the deadline passes) and start a fresh round.
+async function endRound(req, res) {
+  const io = req.app.get('io');
+  let { gameSessionUuid } = req.body || {};
+  if (!gameSessionUuid) {
+    const latest = await gameService.getLatestActiveState();
+    if (!latest) {
+      return res.status(404).json({ status: false, message: 'No active round found' });
+    }
+    gameSessionUuid = latest.session.gameSessionUuid;
+  }
+
+  const result = await gameService.pickWinnerAndComplete({ gameSessionUuid, io, force: true });
+  if (!result) {
+    return res.status(404).json({ status: false, message: 'Session or active round not found' });
+  }
+  res.json({
+    status: true,
+    message: 'Round ended and a new round started',
+    payload: {
+      gameSessionUuid,
+      endedRoundId: result.endedRoundId,
+      winner: result.winner,
+      winningNumber: result.winningNumber,
+      poolAmount: result.poolAmount,
+      newRound: result.newRound,
+    },
+  });
+}
+
 async function history(req, res) {
   const { gameSessionUuid, limit = 20 } = req.query;
   const filter = gameSessionUuid ? { gameSessionUuid } : {};
@@ -134,4 +165,4 @@ async function getTopWinner(req, res) {
   });
 }
 
-module.exports = { getCurrent, getLatest, purchase, history, getStatus, getTopWinner };
+module.exports = { getCurrent, getLatest, purchase, history, getStatus, getTopWinner, endRound };
