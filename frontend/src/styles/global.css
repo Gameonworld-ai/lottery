@@ -1804,3 +1804,339 @@ body {
     padding: 12px 14px;
   }
 }
+
+/* ====== PROMO BANNER (Figma: Gameon 39347:17529, 582×80) ====== */
+/* Every measurement is the Figma value times --u: 1px at the design width and
+   above, scaled down proportionally below it so phones keep the one-row layout. */
+.promo-wrap {
+  container-type: inline-size;
+}
+
+.promo-banner {
+  --u: min(1px, 100cqw / 582);
+  --rounded: 'SF Pro Rounded', ui-rounded, 'Nunito', system-ui, sans-serif;
+  --compact-rounded: 'SF Compact Rounded', ui-rounded, 'Nunito', system-ui, sans-serif;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: calc(16 * var(--u));
+  min-height: calc(80 * var(--u));
+  padding: 0 calc(22 * var(--u)) 0 calc(15 * var(--u));
+  border-radius: calc(20 * var(--u));
+  background: #ff5500;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.promo-art {
+  position: absolute;
+  z-index: -1;
+  top: calc(-370 * var(--u));
+  right: calc(-388 * var(--u));
+  width: calc(1093 * var(--u));
+  height: auto;
+  max-width: none;
+  opacity: 0.3;
+  mix-blend-mode: luminosity;
+  pointer-events: none;
+  user-select: none;
+}
+
+.promo-entry {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--rounded);
+  font-size: calc(45 * var(--u));
+  white-space: nowrap;
+}
+
+.promo-free {
+  display: inline-flex;
+  align-items: center;
+  height: calc(51 * var(--u));
+  padding: 0 calc(10 * var(--u));
+  border-radius: calc(15 * var(--u));
+  background: #ffffff;
+  color: #fa5604;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.promo-entry-word {
+  margin-left: calc(10 * var(--u));
+  font-weight: 500;
+}
+
+.promo-win {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--compact-rounded);
+  font-weight: 800;
+  font-size: calc(48 * var(--u));
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  /* Figma: white fill, ~1.2px #C20017 outline all round, and that outlined
+     shape dropped -1/+2 as a solid extrusion. Built from stacked hard shadows
+     (a ring of offsets at each step along the drop) because Chrome doesn't
+     carry -webkit-text-stroke into text-shadow. */
+  text-shadow:
+    calc(1.2 * var(--u)) calc(0.0 * var(--u)) 0 #c20017,
+    calc(1.109 * var(--u)) calc(0.459 * var(--u)) 0 #c20017,
+    calc(0.849 * var(--u)) calc(0.849 * var(--u)) 0 #c20017,
+    calc(0.459 * var(--u)) calc(1.109 * var(--u)) 0 #c20017,
+    calc(0.0 * var(--u)) calc(1.2 * var(--u)) 0 #c20017,
+    calc(-0.459 * var(--u)) calc(1.109 * var(--u)) 0 #c20017,
+    calc(-0.849 * var(--u)) calc(0.849 * var(--u)) 0 #c20017,
+    calc(-1.109 * var(--u)) calc(0.459 * var(--u)) 0 #c20017,
+    calc(-1.2 * var(--u)) calc(0.0 * var(--u)) 0 #c20017,
+    calc(-1.109 * var(--u)) calc(-0.459 * var(--u)) 0 #c20017,
+    calc(-0.849 * var(--u)) calc(-0.849 * var(--u)) 0 #c20017,
+    calc(-0.459 * var(--u)) calc(-1.109 * var(--u)) 0 #c20017,
+    calc(-0.0 * var(--u)) calc(-1.2 * var(--u)) 0 #c20017,
+    calc(0.459 * var(--u)) calc(-1.109 * var(--u)) 0 #c20017,
+    calc(0.849 * var(--u)) calc(-0.849 * var(--u)) 0 #c20017,
+    calc(1.109 * var(--u)) calc(-0.459 * var(--u)) 0 #c20017,
+    calc(0.95 * var(--u)) calc(0.5 * var(--u)) 0 #c20017,
+    calc(0.859 * var(--u)) calc(0.959 * var(--u)) 0 #c20017,
+    calc(0.599 * var(--u)) calc(1.349 * var(--u)) 0 #c20017,
+    calc(0.209 * var(--u)) calc(1.609 * var(--u)) 0 #c20017,
+    calc(-0.25 * var(--u)) calc(1.7 * var(--u)) 0 #c20017,
+    calc(-0.709 * var(--u)) calc(1.609 * var(--u)) 0 #c20017,
+    calc(-1.099 * var(--u)) calc(1.349 * var(--u)) 0 #c20017,
+    calc(-1.359 * var(--u)) calc(0.959 * var(--u)) 0 #c20017,
+    calc(-1.45 * var(--u)) calc(0.5 * var(--u)) 0 #c20017,
+    calc(-1.359 * var(--u)) calc(0.041 * var(--u)) 0 #c20017,
+    calc(-1.099 * var(--u)) calc(-0.349 * var(--u)) 0 #c20017,
+    calc(-0.709 * var(--u)) calc(-0.609 * var(--u)) 0 #c20017,
+    calc(-0.25 * var(--u)) calc(-0.7 * var(--u)) 0 #c20017,
+    calc(0.209 * var(--u)) calc(-0.609 * var(--u)) 0 #c20017,
+    calc(0.599 * var(--u)) calc(-0.349 * var(--u)) 0 #c20017,
+    calc(0.859 * var(--u)) calc(0.041 * var(--u)) 0 #c20017,
+    calc(0.7 * var(--u)) calc(1.0 * var(--u)) 0 #c20017,
+    calc(0.609 * var(--u)) calc(1.459 * var(--u)) 0 #c20017,
+    calc(0.349 * var(--u)) calc(1.849 * var(--u)) 0 #c20017,
+    calc(-0.041 * var(--u)) calc(2.109 * var(--u)) 0 #c20017,
+    calc(-0.5 * var(--u)) calc(2.2 * var(--u)) 0 #c20017,
+    calc(-0.959 * var(--u)) calc(2.109 * var(--u)) 0 #c20017,
+    calc(-1.349 * var(--u)) calc(1.849 * var(--u)) 0 #c20017,
+    calc(-1.609 * var(--u)) calc(1.459 * var(--u)) 0 #c20017,
+    calc(-1.7 * var(--u)) calc(1.0 * var(--u)) 0 #c20017,
+    calc(-1.609 * var(--u)) calc(0.541 * var(--u)) 0 #c20017,
+    calc(-1.349 * var(--u)) calc(0.151 * var(--u)) 0 #c20017,
+    calc(-0.959 * var(--u)) calc(-0.109 * var(--u)) 0 #c20017,
+    calc(-0.5 * var(--u)) calc(-0.2 * var(--u)) 0 #c20017,
+    calc(-0.041 * var(--u)) calc(-0.109 * var(--u)) 0 #c20017,
+    calc(0.349 * var(--u)) calc(0.151 * var(--u)) 0 #c20017,
+    calc(0.609 * var(--u)) calc(0.541 * var(--u)) 0 #c20017,
+    calc(0.45 * var(--u)) calc(1.5 * var(--u)) 0 #c20017,
+    calc(0.359 * var(--u)) calc(1.959 * var(--u)) 0 #c20017,
+    calc(0.099 * var(--u)) calc(2.349 * var(--u)) 0 #c20017,
+    calc(-0.291 * var(--u)) calc(2.609 * var(--u)) 0 #c20017,
+    calc(-0.75 * var(--u)) calc(2.7 * var(--u)) 0 #c20017,
+    calc(-1.209 * var(--u)) calc(2.609 * var(--u)) 0 #c20017,
+    calc(-1.599 * var(--u)) calc(2.349 * var(--u)) 0 #c20017,
+    calc(-1.859 * var(--u)) calc(1.959 * var(--u)) 0 #c20017,
+    calc(-1.95 * var(--u)) calc(1.5 * var(--u)) 0 #c20017,
+    calc(-1.859 * var(--u)) calc(1.041 * var(--u)) 0 #c20017,
+    calc(-1.599 * var(--u)) calc(0.651 * var(--u)) 0 #c20017,
+    calc(-1.209 * var(--u)) calc(0.391 * var(--u)) 0 #c20017,
+    calc(-0.75 * var(--u)) calc(0.3 * var(--u)) 0 #c20017,
+    calc(-0.291 * var(--u)) calc(0.391 * var(--u)) 0 #c20017,
+    calc(0.099 * var(--u)) calc(0.651 * var(--u)) 0 #c20017,
+    calc(0.359 * var(--u)) calc(1.041 * var(--u)) 0 #c20017,
+    calc(0.2 * var(--u)) calc(2.0 * var(--u)) 0 #c20017,
+    calc(0.109 * var(--u)) calc(2.459 * var(--u)) 0 #c20017,
+    calc(-0.151 * var(--u)) calc(2.849 * var(--u)) 0 #c20017,
+    calc(-0.541 * var(--u)) calc(3.109 * var(--u)) 0 #c20017,
+    calc(-1.0 * var(--u)) calc(3.2 * var(--u)) 0 #c20017,
+    calc(-1.459 * var(--u)) calc(3.109 * var(--u)) 0 #c20017,
+    calc(-1.849 * var(--u)) calc(2.849 * var(--u)) 0 #c20017,
+    calc(-2.109 * var(--u)) calc(2.459 * var(--u)) 0 #c20017,
+    calc(-2.2 * var(--u)) calc(2.0 * var(--u)) 0 #c20017,
+    calc(-2.109 * var(--u)) calc(1.541 * var(--u)) 0 #c20017,
+    calc(-1.849 * var(--u)) calc(1.151 * var(--u)) 0 #c20017,
+    calc(-1.459 * var(--u)) calc(0.891 * var(--u)) 0 #c20017,
+    calc(-1.0 * var(--u)) calc(0.8 * var(--u)) 0 #c20017,
+    calc(-0.541 * var(--u)) calc(0.891 * var(--u)) 0 #c20017,
+    calc(-0.151 * var(--u)) calc(1.151 * var(--u)) 0 #c20017,
+    calc(0.109 * var(--u)) calc(1.541 * var(--u)) 0 #c20017;
+  white-space: nowrap;
+}
+
+/* LKR set vertically, reading bottom-to-top (Figma: rotated -90°). */
+.promo-currency {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: calc(20 * var(--u));
+  line-height: 1;
+  margin: 0 calc(1 * var(--u)) 0 calc(9 * var(--u));
+  /* Same outline + extrusion as WIN; the element is rotated 180°, so the
+     local offset (+1,-2) lands as (-1,+2) on screen. */
+  text-shadow:
+    calc(1.0 * var(--u)) calc(0.0 * var(--u)) 0 #c20017,
+    calc(0.924 * var(--u)) calc(0.383 * var(--u)) 0 #c20017,
+    calc(0.707 * var(--u)) calc(0.707 * var(--u)) 0 #c20017,
+    calc(0.383 * var(--u)) calc(0.924 * var(--u)) 0 #c20017,
+    calc(0.0 * var(--u)) calc(1.0 * var(--u)) 0 #c20017,
+    calc(-0.383 * var(--u)) calc(0.924 * var(--u)) 0 #c20017,
+    calc(-0.707 * var(--u)) calc(0.707 * var(--u)) 0 #c20017,
+    calc(-0.924 * var(--u)) calc(0.383 * var(--u)) 0 #c20017,
+    calc(-1.0 * var(--u)) calc(0.0 * var(--u)) 0 #c20017,
+    calc(-0.924 * var(--u)) calc(-0.383 * var(--u)) 0 #c20017,
+    calc(-0.707 * var(--u)) calc(-0.707 * var(--u)) 0 #c20017,
+    calc(-0.383 * var(--u)) calc(-0.924 * var(--u)) 0 #c20017,
+    calc(-0.0 * var(--u)) calc(-1.0 * var(--u)) 0 #c20017,
+    calc(0.383 * var(--u)) calc(-0.924 * var(--u)) 0 #c20017,
+    calc(0.707 * var(--u)) calc(-0.707 * var(--u)) 0 #c20017,
+    calc(0.924 * var(--u)) calc(-0.383 * var(--u)) 0 #c20017,
+    calc(1.25 * var(--u)) calc(-0.5 * var(--u)) 0 #c20017,
+    calc(1.174 * var(--u)) calc(-0.117 * var(--u)) 0 #c20017,
+    calc(0.957 * var(--u)) calc(0.207 * var(--u)) 0 #c20017,
+    calc(0.633 * var(--u)) calc(0.424 * var(--u)) 0 #c20017,
+    calc(0.25 * var(--u)) calc(0.5 * var(--u)) 0 #c20017,
+    calc(-0.133 * var(--u)) calc(0.424 * var(--u)) 0 #c20017,
+    calc(-0.457 * var(--u)) calc(0.207 * var(--u)) 0 #c20017,
+    calc(-0.674 * var(--u)) calc(-0.117 * var(--u)) 0 #c20017,
+    calc(-0.75 * var(--u)) calc(-0.5 * var(--u)) 0 #c20017,
+    calc(-0.674 * var(--u)) calc(-0.883 * var(--u)) 0 #c20017,
+    calc(-0.457 * var(--u)) calc(-1.207 * var(--u)) 0 #c20017,
+    calc(-0.133 * var(--u)) calc(-1.424 * var(--u)) 0 #c20017,
+    calc(0.25 * var(--u)) calc(-1.5 * var(--u)) 0 #c20017,
+    calc(0.633 * var(--u)) calc(-1.424 * var(--u)) 0 #c20017,
+    calc(0.957 * var(--u)) calc(-1.207 * var(--u)) 0 #c20017,
+    calc(1.174 * var(--u)) calc(-0.883 * var(--u)) 0 #c20017,
+    calc(1.5 * var(--u)) calc(-1.0 * var(--u)) 0 #c20017,
+    calc(1.424 * var(--u)) calc(-0.617 * var(--u)) 0 #c20017,
+    calc(1.207 * var(--u)) calc(-0.293 * var(--u)) 0 #c20017,
+    calc(0.883 * var(--u)) calc(-0.076 * var(--u)) 0 #c20017,
+    calc(0.5 * var(--u)) calc(0.0 * var(--u)) 0 #c20017,
+    calc(0.117 * var(--u)) calc(-0.076 * var(--u)) 0 #c20017,
+    calc(-0.207 * var(--u)) calc(-0.293 * var(--u)) 0 #c20017,
+    calc(-0.424 * var(--u)) calc(-0.617 * var(--u)) 0 #c20017,
+    calc(-0.5 * var(--u)) calc(-1.0 * var(--u)) 0 #c20017,
+    calc(-0.424 * var(--u)) calc(-1.383 * var(--u)) 0 #c20017,
+    calc(-0.207 * var(--u)) calc(-1.707 * var(--u)) 0 #c20017,
+    calc(0.117 * var(--u)) calc(-1.924 * var(--u)) 0 #c20017,
+    calc(0.5 * var(--u)) calc(-2.0 * var(--u)) 0 #c20017,
+    calc(0.883 * var(--u)) calc(-1.924 * var(--u)) 0 #c20017,
+    calc(1.207 * var(--u)) calc(-1.707 * var(--u)) 0 #c20017,
+    calc(1.424 * var(--u)) calc(-1.383 * var(--u)) 0 #c20017,
+    calc(1.75 * var(--u)) calc(-1.5 * var(--u)) 0 #c20017,
+    calc(1.674 * var(--u)) calc(-1.117 * var(--u)) 0 #c20017,
+    calc(1.457 * var(--u)) calc(-0.793 * var(--u)) 0 #c20017,
+    calc(1.133 * var(--u)) calc(-0.576 * var(--u)) 0 #c20017,
+    calc(0.75 * var(--u)) calc(-0.5 * var(--u)) 0 #c20017,
+    calc(0.367 * var(--u)) calc(-0.576 * var(--u)) 0 #c20017,
+    calc(0.043 * var(--u)) calc(-0.793 * var(--u)) 0 #c20017,
+    calc(-0.174 * var(--u)) calc(-1.117 * var(--u)) 0 #c20017,
+    calc(-0.25 * var(--u)) calc(-1.5 * var(--u)) 0 #c20017,
+    calc(-0.174 * var(--u)) calc(-1.883 * var(--u)) 0 #c20017,
+    calc(0.043 * var(--u)) calc(-2.207 * var(--u)) 0 #c20017,
+    calc(0.367 * var(--u)) calc(-2.424 * var(--u)) 0 #c20017,
+    calc(0.75 * var(--u)) calc(-2.5 * var(--u)) 0 #c20017,
+    calc(1.133 * var(--u)) calc(-2.424 * var(--u)) 0 #c20017,
+    calc(1.457 * var(--u)) calc(-2.207 * var(--u)) 0 #c20017,
+    calc(1.674 * var(--u)) calc(-1.883 * var(--u)) 0 #c20017,
+    calc(2.0 * var(--u)) calc(-2.0 * var(--u)) 0 #c20017,
+    calc(1.924 * var(--u)) calc(-1.617 * var(--u)) 0 #c20017,
+    calc(1.707 * var(--u)) calc(-1.293 * var(--u)) 0 #c20017,
+    calc(1.383 * var(--u)) calc(-1.076 * var(--u)) 0 #c20017,
+    calc(1.0 * var(--u)) calc(-1.0 * var(--u)) 0 #c20017,
+    calc(0.617 * var(--u)) calc(-1.076 * var(--u)) 0 #c20017,
+    calc(0.293 * var(--u)) calc(-1.293 * var(--u)) 0 #c20017,
+    calc(0.076 * var(--u)) calc(-1.617 * var(--u)) 0 #c20017,
+    calc(0.0 * var(--u)) calc(-2.0 * var(--u)) 0 #c20017,
+    calc(0.076 * var(--u)) calc(-2.383 * var(--u)) 0 #c20017,
+    calc(0.293 * var(--u)) calc(-2.707 * var(--u)) 0 #c20017,
+    calc(0.617 * var(--u)) calc(-2.924 * var(--u)) 0 #c20017,
+    calc(1.0 * var(--u)) calc(-3.0 * var(--u)) 0 #c20017,
+    calc(1.383 * var(--u)) calc(-2.924 * var(--u)) 0 #c20017,
+    calc(1.707 * var(--u)) calc(-2.707 * var(--u)) 0 #c20017,
+    calc(1.924 * var(--u)) calc(-2.383 * var(--u)) 0 #c20017;
+}
+
+.promo-coin {
+  width: 0.8em;
+  height: 0.8em;
+  margin: 0 0.12em 0 0.25em;
+}
+
+/* ====== TOP ROW: promo banner + wallet + settings ====== */
+.wallet-label-long {
+  display: none;
+}
+
+.lang-currency-trigger {
+  gap: 5px;
+}
+
+.top-row {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2vw, 24px);
+}
+
+/* Desktop: same columns as .main-grid, so the banner spans the game column
+   and wallet + settings span the sidebar column. */
+@media (min-width: 1024px) {
+  .top-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: center;
+  }
+  .top-row {
+    align-items: stretch;
+  }
+  .top-row > :last-child {
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    align-items: stretch !important;
+    min-width: 0;
+  }
+  /* Wallet chip + settings button take the banner's full height and corner
+     radius so the row reads as one band. */
+  .top-row > :last-child > .chip:first-child,
+  .top-row .lang-currency-trigger {
+    height: 100%;
+    border-radius: 20px;
+  }
+  .top-row .lang-currency-menu {
+    display: flex;
+  }
+  /* Stack each button's content: label over value. */
+  .top-row > :last-child > .chip:first-child,
+  .top-row .lang-currency-trigger {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+  .top-row > :last-child > .chip:first-child > span:first-child {
+    margin-right: 0 !important;
+  }
+  .top-row .lang-currency-sep {
+    display: none;
+  }
+  .top-row .wallet-label-short {
+    display: none;
+  }
+  .top-row .wallet-label-long {
+    display: inline;
+  }
+  /* Wallet chip takes the remaining sidebar width beside the menu button. */
+  .top-row > :last-child > .chip:first-child {
+    flex: 1;
+    min-width: 0;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  /* Menu trigger sits at the right edge — open the popover leftwards. */
+  .top-row .lang-currency-popover {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}

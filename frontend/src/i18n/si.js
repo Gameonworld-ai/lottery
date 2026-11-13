@@ -1,5 +1,10 @@
 export const si = {
   'topbar.wallet': 'ශේෂය',
+  'topbar.walletBalance': 'පසුම්බි ශේෂය',
+
+  'promo.free': 'නොමිලේ',
+  'promo.entry': 'ඇතුළුවීම',
+  'promo.win': 'දිනන්න',
 
   'settings.language': 'භාෂාව',
   'settings.currency': 'මුදල් ඒකකය',

@@ -1,5 +1,10 @@
 export const ta = {
   'topbar.wallet': 'பணப்பை',
+  'topbar.walletBalance': 'பணப்பை இருப்பு',
+
+  'promo.free': 'இலவச',
+  'promo.entry': 'நுழைவு',
+  'promo.win': 'வெல்லுங்கள்',
 
   'settings.language': 'மொழி',
   'settings.currency': 'நாணயம்',

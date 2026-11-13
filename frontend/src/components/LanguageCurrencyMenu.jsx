@@ -18,7 +18,9 @@ export function LanguageCurrencyMenu() {
         className="chip lang-currency-trigger"
         onClick={() => setOpen((v) => !v)}
       >
-        {activeLang.short} · {CURRENCY_LABEL[currency]}
+        <span>{activeLang.short}</span>
+        <span className="lang-currency-sep">·</span>
+        <span>{CURRENCY_LABEL[currency]}</span>
       </button>
 
       {open && (

@@ -1,5 +1,10 @@
 export const en = {
   'topbar.wallet': 'Wallet',
+  'topbar.walletBalance': 'Wallet Balance',
+
+  'promo.free': 'FREE',
+  'promo.entry': 'Entry',
+  'promo.win': 'WIN',
 
   'settings.language': 'Language',
   'settings.currency': 'Currency',
