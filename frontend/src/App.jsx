@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { TopBar } from './components/TopBar';
+import { PromoBanner } from './components/PromoBanner';
 import { Hero } from './components/Hero';
 import { Sidebar } from './components/Sidebar';
 import { NumberGrid } from './components/NumberGrid';
@@ -202,14 +203,17 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
 
   return (
     <div className="app-shell">
-      <TopBar
-        roomName={game.state?.roomName}
-        connected={game.connected}
-        onlineCount={game.onlineCount}
-        appName={APP_NAME}
-        user={me || { uuid }}
-        balance={game.balance}
-      />
+      <div className="top-row">
+        <PromoBanner />
+        <TopBar
+          roomName={game.state?.roomName}
+          connected={game.connected}
+          onlineCount={game.onlineCount}
+          appName={APP_NAME}
+          user={me || { uuid }}
+          balance={game.balance}
+        />
+      </div>
 
       <div className="main-grid">
         <div className="game-main-col">

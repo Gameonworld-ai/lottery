@@ -36,6 +36,7 @@ npm start
 | --- | --- | --- |
 | `GET` | `/api/health` | Liveness check |
 | `POST` | `/api/createRoomV2` | Create room/session, return join links |
+| `POST` | `/api/game/end-round` | Operator: draw the current round now and start a new one (`X-Admin-Key`) |
 | `GET` | `/api/game/current?gameSessionUuid=...` | Snapshot of a session |
 | `POST` | `/api/game/purchase` | Buy a number (rate-limited) |
 | `GET` | `/api/wallet/balance?uuid=...` | Proxy to external wallet API |
@@ -114,4 +115,25 @@ src/
 ├── sockets/        # Socket.io server
 ├── middleware/     # error + async wrappers
 └── server.js       # boot
+```
+
+### `POST /api/game/end-round`
+
+Settles the current round immediately — draws a winner from the sold numbers and
+pays out exactly as when the timer runs out — then starts a fresh round with a full
+timer. Connected players get the usual `game:winner` and, 5s later, `game:reset`.
+
+Requires the header `X-Admin-Key` matching the server's `ADMIN_API_KEY` env var
+(returns 503 while that is unset). Body is optional:
+
+```json
+{ "gameSessionUuid": "…" }
+```
+
+Without `gameSessionUuid`, the most recently created active round is ended.
+
+```bash
+curl -X POST https://<backend>/api/game/end-round \
+  -H "X-Admin-Key: $ADMIN_API_KEY" -H "Content-Type: application/json" \
+  -d '{"gameSessionUuid":"<uuid>"}'
 ```
