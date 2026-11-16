@@ -13,7 +13,10 @@ export function PromoBanner() {
   const isLkr = currency === 'lkr';
   const amount = isLkr
     ? PROMO_PRIZE_LKR.toLocaleString('en-US')
-    : Math.round(PROMO_PRIZE_LKR / rate).toLocaleString('en-US');
+    : (PROMO_PRIZE_LKR / rate).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
 
   return (
     <div className="promo-wrap">
