@@ -20,7 +20,7 @@ async function getCurrent(req, res) {
 // Latest active round across all sessions — used by spectators arriving
 // without uuid/gameSessionUuid query params.
 async function getLatest(req, res) {
-  const found = await gameService.getLatestActiveState();
+  const found = await gameService.getSpectatorState();
   if (!found) {
     return res.status(404).json({ status: false, message: 'No active round found' });
   }

@@ -34,6 +34,9 @@ const config = {
     oneNumberPerUser: process.env.ONE_NUMBER_PER_USER
       ? process.env.ONE_NUMBER_PER_USER === 'true'
       : ONE_NUMBER_PER_USER,
+    // Optional: the session logged-out spectators are shown. When unset they
+    // see whichever active session players bet in most recently.
+    spectatorSessionUuid: process.env.SPECTATOR_GAME_SESSION_UUID || '',
   },
 
   wallet: {

@@ -1,6 +1,7 @@
 export const si = {
   'topbar.wallet': 'ශේෂය',
   'topbar.walletBalance': 'පසුම්බි ශේෂය',
+  'topbar.login': 'ක්‍රීඩා කිරීමට පිවිසෙන්න',
 
   'promo.free': 'නොමිලේ',
   'promo.entry': 'ඇතුළුවීම',

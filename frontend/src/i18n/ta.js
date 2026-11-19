@@ -1,6 +1,7 @@
 export const ta = {
   'topbar.wallet': 'பணப்பை',
   'topbar.walletBalance': 'பணப்பை இருப்பு',
+  'topbar.login': 'விளையாட உள்நுழையவும்',
 
   'promo.free': 'இலவச',
   'promo.entry': 'நுழைவு',

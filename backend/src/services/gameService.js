@@ -209,6 +209,35 @@ async function getLatestActiveState() {
   return { session, state };
 }
 
+// The round shown to logged-out spectators. Every session runs its own round
+// and they all roll over together, so "newest round" is effectively random —
+// usually an idle test room. Prefer the configured session, then the active
+// session players bet in most recently, then the newest round.
+async function getSpectatorState() {
+  if (config.game.spectatorSessionUuid) {
+    const pinned = await getActiveStateBySessionUuid(config.game.spectatorSessionUuid);
+    if (pinned) return pinned;
+  }
+
+  const active = await GameState.find({ completed: false }).sort({ createdAt: -1 });
+  if (active.length === 0) return null;
+
+  let state = active[0];
+  if (active.length > 1) {
+    const lastBet = await NumberPurchase.findOne(
+      { gameSessionUuid: { $in: active.map((s) => s.gameSessionUuid) } },
+      { gameSessionUuid: 1 }
+    ).sort({ createdAt: -1 });
+    if (lastBet) {
+      state = active.find((s) => s.gameSessionUuid === lastBet.gameSessionUuid) || state;
+    }
+  }
+
+  const session = await GameSession.findOne({ gameSessionUuid: state.gameSessionUuid });
+  if (!session) return null;
+  return { session, state };
+}
+
 async function getActiveStateBySessionUuid(gameSessionUuid) {
   const session = await GameSession.findOne({ gameSessionUuid });
   if (!session) return null;
@@ -625,6 +654,7 @@ module.exports = {
   createRoomV2,
   getActiveStateBySessionUuid,
   getLatestActiveState,
+  getSpectatorState,
   purchaseNumber,
   pickWinnerAndComplete,
   scheduleSessionTimer,
