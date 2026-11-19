@@ -47,7 +47,7 @@ function MobileInlineStats({ pool, prizeLkr, remainingMs, intervalMs, started, p
     <div className="hero-mobile-inline">
       <div className="hero-mobile-stat">
         <span className="hero-mobile-label">{t('hero.pool')}</span>
-        <span className="hero-mobile-value"><Money amount={pool ?? 0} lkr={prizeLkr} short /></span>
+        <span className="hero-mobile-value"><Money amount={pool ?? 0} lkr={prizeLkr} /></span>
       </div>
       <div className="hero-mobile-divider" />
       <div className={`hero-mobile-stat ${danger ? 'danger-active' : ''}`}>

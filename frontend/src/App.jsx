@@ -20,6 +20,11 @@ const LOGIN_REDIRECT_URL =
   import.meta.env.VITE_LOGIN_REDIRECT_URL ||
   'https://gameonworld.ai/?showLogin=true&callbackUrl=%2Fgame%2F40';
 
+// Asks the host page to open the gameonworld login.
+function goToLogin() {
+  window.parent.postMessage({ type: 'showLogin', url: LOGIN_REDIRECT_URL }, '*');
+}
+
 function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
   const t = useT();
   const { fmt, fmtLkr } = useCurrency();
@@ -117,10 +122,7 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
     (tile) => {
       if (tile.purchased) return;
       if (spectator) {
-        window.parent.postMessage(
-          { type: 'showLogin', url: LOGIN_REDIRECT_URL },
-          '*'
-        );
+        goToLogin();
         return;
       }
       if (
@@ -212,6 +214,8 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
           appName={APP_NAME}
           user={me || { uuid }}
           balance={game.balance}
+          spectator={spectator}
+          onLogin={goToLogin}
         />
       </div>
 

@@ -1,6 +1,7 @@
 export const en = {
   'topbar.wallet': 'Wallet',
   'topbar.walletBalance': 'Wallet Balance',
+  'topbar.login': 'Log in to play',
 
   'promo.free': 'FREE',
   'promo.entry': 'Entry',
