@@ -24,7 +24,10 @@ const config = {
     intervalMs: intervalMs > 0 ? intervalMs : 2 * 60 * 60 * 1000,
     intervalHours: hours,
     intervalMinutes: minutes,
+    // Numbers shown when a round starts. Once every number is taken the grid
+    // grows by NUMBER_INCREMENT (e.g. 100 -> 110 -> 120 ...).
     numberCount: toInt(process.env.NUMBER_COUNT, 50),
+    numberIncrement: Math.max(toInt(process.env.NUMBER_INCREMENT, 10), 1),
     numberPrice: toInt(process.env.NUMBER_PRICE, 0), // free entry
     // Fixed cash prize per round, in LKR (paid out in chips at the live rate).
     prizeLkr: toInt(process.env.PRIZE_LKR, 10000),
