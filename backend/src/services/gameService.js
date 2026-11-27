@@ -63,11 +63,21 @@ function buildJoinLinks(gameSessionUuid, players) {
   );
 }
 
+// Current grid size for a round: starts at NUMBER_COUNT and grows by
+// NUMBER_INCREMENT each time every available number has been bought.
+function getNumberCount(state) {
+  const { numberCount: base, numberIncrement: step } = config.game;
+  const purchased = state?.purchasedNumbers?.length || 0;
+  if (purchased < base) return base;
+  return base + (Math.floor((purchased - base) / step) + 1) * step;
+}
+
 function buildGridState(state) {
   const taken = new Map();
   for (const p of state.purchasedNumbers) taken.set(p.number, p);
   const numbers = [];
-  for (let n = 0; n < config.game.numberCount; n += 1) {
+  const count = getNumberCount(state);
+  for (let n = 0; n < count; n += 1) {
     const purchase = taken.get(n);
     numbers.push({
       number: n,
@@ -113,7 +123,8 @@ function buildPublicState(session, state) {
     players: session.players,
     intervalMs: config.game.intervalMs,
     numberPrice: config.game.numberPrice,
-    numberCount: config.game.numberCount,
+    numberCount: getNumberCount(state),
+    numberIncrement: config.game.numberIncrement,
     oneNumberPerUser: config.game.oneNumberPerUser,
   };
 }
@@ -282,12 +293,13 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
   }
 
   const numericNumber = Number(number);
+  const numberCount = getNumberCount(state);
   if (
     !Number.isInteger(numericNumber) ||
     numericNumber < 0 ||
-    numericNumber >= config.game.numberCount
+    numericNumber >= numberCount
   ) {
-    const err = new Error(`Number must be between 0 and ${config.game.numberCount - 1}`);
+    const err = new Error(`Number must be between 0 and ${numberCount - 1}`);
     err.status = 400;
     throw err;
   }
