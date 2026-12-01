@@ -3,7 +3,7 @@ import { formatTime } from '../utils/url';
 import { useT } from '../i18n/index.jsx';
 import { Money } from '../currency/Money.jsx';
 
-function PoolStat({ pool, prizeLkr, children, mobileBar }) {
+function PoolStat({ pool, prizeLkr, prizeMode, children, mobileBar }) {
   const t = useT();
   return (
     <div className="stat-card hero-main-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', padding: '24px' }}>
@@ -19,6 +19,11 @@ function PoolStat({ pool, prizeLkr, children, mobileBar }) {
               <div style={{ padding: '6px 14px', borderRadius: 999, background: 'rgba(255,255,255,0.2)', fontSize: 13, fontWeight: 600 }}>
                 {t('hero.winnerTakesAll')}
               </div>
+              {prizeMode === 'pool' && (
+                <div style={{ padding: '6px 14px', borderRadius: 999, background: 'rgba(255,255,255,0.2)', fontSize: 13, fontWeight: 600 }}>
+                  {t('hero.poolGrows')}
+                </div>
+              )}
               <div style={{ padding: '6px 14px', borderRadius: 999, background: '#ffffff', color: '#ff3b00', fontSize: 13, fontWeight: 700, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
                 {t('hero.boost')}
               </div>
@@ -105,6 +110,7 @@ export function Hero({ state, remainingMs }) {
       <PoolStat
         pool={state?.poolAmount}
         prizeLkr={state?.prizeLkr}
+        prizeMode={state?.prizeMode}
         mobileBar={
           <MobileInlineStats
             pool={state?.poolAmount}

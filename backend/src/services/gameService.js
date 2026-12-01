@@ -6,6 +6,7 @@ const NumberPurchase = require('../models/NumberPurchase');
 const walletService = require('./walletService');
 const sessionTokenService = require('./sessionTokenService');
 const config = require('../config');
+const settingsService = require('./settingsService');
 const axios = require('axios');
 
 // --- Prize: fixed LKR amount, settled in chips (1 chip = 1 USD) -------------
@@ -13,7 +14,8 @@ const FALLBACK_LKR_PER_USD = 332;
 const RATE_TTL_MS = 6 * 60 * 60 * 1000;
 let cachedRate = null;
 
-async function getLkrPerChip() {
+async function getLkrPerChip(cfg = config.game) {
+  if (cfg.lkrPerChipOverride > 0) return cfg.lkrPerChipOverride;
   if (cachedRate && Date.now() - cachedRate.at < RATE_TTL_MS) return cachedRate.rate;
   try {
     const { data } = await axios.get(
@@ -31,9 +33,52 @@ async function getLkrPerChip() {
   return cachedRate?.rate || FALLBACK_LKR_PER_USD;
 }
 
-async function prizeInChips() {
-  const rate = await getLkrPerChip();
-  return Math.round((config.game.prizeLkr / rate) * 100) / 100;
+// Prize fields for a new round (spread into the GameState).
+// Pool mode: starts at the seed and grows with ticket sales (see recalcPool).
+// Fixed mode: a fixed chip override wins over the LKR amount; otherwise LKR
+// is converted at the rate.
+// `cfg` is a session's effective config (settingsService.effectiveFor).
+async function computePrize(cfg = config.game) {
+  const prizeLkr = cfg.prizeLkr;
+  const rate = await getLkrPerChip(cfg);
+  if (cfg.prizeMode === 'pool') {
+    const seed = cfg.poolSeedChips;
+    return {
+      prizeMode: 'pool',
+      poolPercent: cfg.poolPercent,
+      poolSeed: seed,
+      lkrPerChip: rate,
+      poolAmount: seed,
+      prizeLkr: Math.round(seed * rate),
+    };
+  }
+  if (cfg.prizeChipsOverride > 0) {
+    const chips = cfg.prizeChipsOverride;
+    return { prizeMode: 'fixed', lkrPerChip: rate, poolAmount: chips, prizeLkr: Math.round(chips * rate) };
+  }
+  return {
+    prizeMode: 'fixed',
+    lkrPerChip: rate,
+    poolAmount: Math.round((prizeLkr / rate) * 100) / 100,
+    prizeLkr,
+  };
+}
+
+// Recompute a pool-mode round's prize from what is stored in MongoDB, as one
+// atomic pipeline update — concurrent purchases can't leave a stale total.
+async function recalcPool(stateId) {
+  const lkrRate = { $ifNull: ['$lkrPerChip', FALLBACK_LKR_PER_USD] };
+  const pool = {
+    $round: [
+      { $add: ['$poolSeed', { $multiply: ['$ticketRevenue', { $divide: ['$poolPercent', 100] }] }] },
+      2,
+    ],
+  };
+  await GameState.updateOne({ _id: stateId, prizeMode: 'pool' }, [
+    { $set: { poolAmount: pool } },
+    { $set: { prizeLkr: { $round: [{ $multiply: ['$poolAmount', lkrRate] }, 0] } } },
+  ]);
+  return GameState.findById(stateId);
 }
 
 const sessionTimers = new Map();
@@ -65,23 +110,43 @@ function buildJoinLinks(gameSessionUuid, players) {
 
 // Current grid size for a round: starts at NUMBER_COUNT and grows by
 // NUMBER_INCREMENT each time every available number has been bought.
-function getNumberCount(state) {
-  const { numberCount: base, numberIncrement: step } = config.game;
+function getNumberCount(state, cfg = config.game) {
+  const { numberCount: base, numberIncrement: step } = cfg;
   const purchased = state?.purchasedNumbers?.length || 0;
-  if (purchased < base) return base;
-  return base + (Math.floor((purchased - base) / step) + 1) * step;
+  const count = purchased < base ? base : base + (Math.floor((purchased - base) / step) + 1) * step;
+  // Never hide a sold number if the admin shrinks the grid mid-round.
+  const highest = (state?.purchasedNumbers || []).reduce((m, p) => Math.max(m, p.number), -1);
+  return Math.max(count, highest + 1);
 }
 
-function buildGridState(state) {
+function remainingMsFor(state) {
+  if (!state) return null;
+  if (state.paused) return Math.max(state.pausedRemainingMs || 0, 0);
+  if (!state.deadline) return null;
+  return Math.max(new Date(state.deadline).getTime() - Date.now(), 0);
+}
+
+function buildTimerPayload(gameSessionUuid, state) {
+  const remainingMs = remainingMsFor(state);
+  return {
+    gameSessionUuid,
+    deadline: state.deadline,
+    remainingMs,
+    remainingSeconds: remainingMs != null ? Math.ceil(remainingMs / 1000) : null,
+    paused: Boolean(state.paused),
+  };
+}
+
+function buildGridState(state, cfg = config.game) {
   const taken = new Map();
   for (const p of state.purchasedNumbers) taken.set(p.number, p);
   const numbers = [];
-  const count = getNumberCount(state);
+  const count = getNumberCount(state, cfg);
   for (let n = 0; n < count; n += 1) {
     const purchase = taken.get(n);
     numbers.push({
       number: n,
-      price: config.game.numberPrice,
+      price: cfg.numberPrice,
       purchased: Boolean(purchase),
       owner: purchase ? { uuid: purchase.userUuid, name: purchase.userName } : null,
     });
@@ -89,15 +154,18 @@ function buildGridState(state) {
   return numbers;
 }
 
-async function createRoundState(gameSessionUuid, io) {
-  const deadline = new Date(Date.now() + config.game.intervalMs);
+async function createRoundState(gameSessionUuid, io, session = null) {
+  const owner = session || (await GameSession.findOne({ gameSessionUuid }));
+  const cfg = settingsService.effectiveFor(owner);
+  const deadline = new Date(Date.now() + cfg.intervalMs);
+  const prize = await computePrize(cfg);
   const state = await GameState.create({
     gameSessionUuid,
     roundId: uuidv4(),
     purchasedNumbers: [],
     deadline,
     sessionStartTime: new Date(),
-    poolAmount: await prizeInChips(),
+    ...prize,
     timerStarted: true,
     completed: false,
   });
@@ -109,6 +177,7 @@ async function createRoundState(gameSessionUuid, io) {
 }
 
 function buildPublicState(session, state) {
+  const cfg = settingsService.effectiveFor(session);
   return {
     gameSessionUuid: session.gameSessionUuid,
     roomName: session.name,
@@ -117,15 +186,22 @@ function buildPublicState(session, state) {
     deadline: state.deadline,
     sessionStartTime: state.sessionStartTime,
     poolAmount: state.poolAmount,
-    prizeLkr: config.game.prizeLkr,
+    prizeLkr: state.prizeLkr ?? cfg.prizeLkr,
+    prizeMode: state.prizeMode || 'fixed',
+    poolPercent: state.prizeMode === 'pool' ? state.poolPercent : undefined,
     timerStarted: state.timerStarted,
-    numbers: buildGridState(state),
+    paused: Boolean(state.paused),
+    remainingMs: remainingMsFor(state),
+    purchasesEnabled: cfg.purchasesEnabled && !state.purchasesLocked,
+    maxNumbersPerUser: cfg.maxNumbersPerUser,
+    announcement: settingsService.getAnnouncement(),
+    numbers: buildGridState(state, cfg),
     players: session.players,
-    intervalMs: config.game.intervalMs,
-    numberPrice: config.game.numberPrice,
-    numberCount: getNumberCount(state),
-    numberIncrement: config.game.numberIncrement,
-    oneNumberPerUser: config.game.oneNumberPerUser,
+    intervalMs: cfg.intervalMs,
+    numberPrice: cfg.numberPrice,
+    numberCount: getNumberCount(state, cfg),
+    numberIncrement: cfg.numberIncrement,
+    oneNumberPerUser: cfg.oneNumberPerUser,
   };
 }
 
@@ -162,11 +238,11 @@ async function createRoomV2({ room, players = [], io }) {
       completed: false,
     }).sort({ createdAt: -1 });
     if (!state) {
-      state = await createRoundState(existing.gameSessionUuid, io);
+      state = await createRoundState(existing.gameSessionUuid, io, existing);
       existing.gameStateId = state._id;
       await existing.save();
     } else if (!state.timerStarted && io) {
-      const deadline = new Date(Date.now() + config.game.intervalMs);
+      const deadline = new Date(Date.now() + settingsService.effectiveFor(existing).intervalMs);
       state = await GameState.findByIdAndUpdate(
         state._id,
         { $set: { timerStarted: true, deadline, sessionStartTime: new Date() } },
@@ -195,7 +271,7 @@ async function createRoomV2({ room, players = [], io }) {
     status: 'active',
   });
 
-  const state = await createRoundState(session.gameSessionUuid, io);
+  const state = await createRoundState(session.gameSessionUuid, io, session);
 
   session.gameStateId = state._id;
   await session.save();
@@ -249,6 +325,62 @@ async function getSpectatorState() {
   return { session, state };
 }
 
+/**
+ * Seat `uuid` in a listed session. Only a uuid already registered in some
+ * session (by the platform or an admin) qualifies, so random ids can't be
+ * stuffed into a room; the name is carried over from that registration.
+ * Returns the player, or null if they may not join.
+ */
+async function ensureListedMember(session, uuid) {
+  const existing = session.players.find((p) => p.uuid === uuid);
+  if (existing) return existing;
+  if (!uuid || !session.listed || session.status !== 'active') return null;
+  const other = await GameSession.findOne({ 'players.uuid': uuid }, { 'players.$': 1 });
+  const known = other?.players?.[0];
+  if (!known) return null;
+  const player = { name: known.name || 'Player', uuid, profileImage: known.profileImage || '', ready: true };
+  // $ne guard: two tabs joining at once can't seat the player twice.
+  await GameSession.updateOne(
+    { _id: session._id, 'players.uuid': { $ne: uuid } },
+    { $push: { players: player } }
+  );
+  session.players.push(player);
+  return player;
+}
+
+/** Sessions shown in the game's switcher, plus `include` ids (if active). */
+async function listPublicSessions(include = []) {
+  const or = [{ listed: true }];
+  if (include.length) or.push({ gameSessionUuid: { $in: include } });
+  const sessions = await GameSession.find({ status: 'active', $or: or }).sort({ createDate: 1 });
+  const states = await GameState.find({
+    gameSessionUuid: { $in: sessions.map((s) => s.gameSessionUuid) },
+    completed: false,
+  });
+  const byId = new Map(states.map((s) => [s.gameSessionUuid, s]));
+  return sessions
+    .filter((s) => byId.has(s.gameSessionUuid))
+    .map((session) => {
+      const state = byId.get(session.gameSessionUuid);
+      const cfg = settingsService.effectiveFor(session);
+      return {
+        gameSessionUuid: session.gameSessionUuid,
+        name: session.name,
+        listed: Boolean(session.listed),
+        deadline: state.deadline,
+        remainingMs: remainingMsFor(state),
+        paused: Boolean(state.paused),
+        intervalMs: cfg.intervalMs,
+        numberPrice: cfg.numberPrice,
+        poolAmount: state.poolAmount,
+        prizeLkr: state.prizeLkr ?? cfg.prizeLkr,
+        prizeMode: state.prizeMode || 'fixed',
+        ticketsSold: state.purchasedNumbers.length,
+        numberCount: getNumberCount(state, cfg),
+      };
+    });
+}
+
 async function getActiveStateBySessionUuid(gameSessionUuid) {
   const session = await GameSession.findOne({ gameSessionUuid });
   if (!session) return null;
@@ -284,16 +416,31 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
     throw err;
   }
   const { session, state } = found;
+  const cfg = settingsService.effectiveFor(session);
 
-  const player = session.players.find((p) => p.uuid === userUuid);
+  // Verified buyer: in a listed session they are seated on their first bet.
+  const player = await ensureListedMember(session, userUuid);
   if (!player) {
     const err = new Error('User does not belong to this session');
     err.status = 403;
     throw err;
   }
 
+  if (!cfg.purchasesEnabled || state.purchasesLocked) {
+    const err = new Error('Ticket sales are paused right now');
+    err.status = 423;
+    err.code = 'PURCHASES_DISABLED';
+    throw err;
+  }
+  if (state.paused) {
+    const err = new Error('This round is paused');
+    err.status = 423;
+    err.code = 'ROUND_PAUSED';
+    throw err;
+  }
+
   const numericNumber = Number(number);
-  const numberCount = getNumberCount(state);
+  const numberCount = getNumberCount(state, cfg);
   if (
     !Number.isInteger(numericNumber) ||
     numericNumber < 0 ||
@@ -312,13 +459,18 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
 
   // Safe against double-clicks: purchases for the same user+session are
   // serialized by runExclusive, so this check sees any prior purchase.
+  const maxPerUser = cfg.maxNumbersPerUser;
   if (
-    config.game.oneNumberPerUser &&
-    state.purchasedNumbers.some((p) => p.userUuid === userUuid)
+    maxPerUser > 0 &&
+    state.purchasedNumbers.filter((p) => p.userUuid === userUuid).length >= maxPerUser
   ) {
-    const err = new Error('You can only buy one number per round');
+    const err = new Error(
+      maxPerUser === 1
+        ? 'You can only buy one number per round'
+        : `You can only buy ${maxPerUser} numbers per round`
+    );
     err.status = 409;
-    err.code = 'ONE_NUMBER_PER_USER';
+    err.code = maxPerUser === 1 ? 'ONE_NUMBER_PER_USER' : 'MAX_NUMBERS_PER_USER';
     throw err;
   }
 
@@ -338,13 +490,13 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
         sessionUuid: betUuid,
         sessionToken,
         gameSessionUuid,
-        amount: config.game.numberPrice,
+        amount: cfg.numberPrice,
       }
     : {
         sessionUuid: betUuid,
         userUuid,
         gameSessionUuid,
-        amount: config.game.numberPrice,
+        amount: cfg.numberPrice,
       };
   try {
     await axios.post(
@@ -369,8 +521,8 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
 
   // Free entry: nothing to debit, just report the current balance.
   const debitResult =
-    config.game.numberPrice > 0
-      ? await walletService.debit(userUuid, config.game.numberPrice, {
+    cfg.numberPrice > 0
+      ? await walletService.debit(userUuid, cfg.numberPrice, {
           gameSessionUuid,
           roundId: state.roundId,
           number: numericNumber,
@@ -387,7 +539,7 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
       betUuid,
       userUuid,
       userName: player.name,
-      amount: config.game.numberPrice,
+      amount: cfg.numberPrice,
     });
   } catch (e) {
     console.error('[gameService] purchase failed, rolling back:', {
@@ -405,8 +557,8 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
         console.error('[gameService] failed to delete orphan NumberPurchase', delErr.message)
       );
     }
-    if (config.game.numberPrice > 0) {
-      await walletService.credit(userUuid, config.game.numberPrice, {
+    if (cfg.numberPrice > 0) {
+      await walletService.credit(userUuid, cfg.numberPrice, {
         gameSessionUuid,
         roundId: state.roundId,
         reason: 'rollback_purchase_failed',
@@ -432,7 +584,9 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
     },
   };
 
-  const updatedState = await GameState.findByIdAndUpdate(state._id, update, { new: true });
+  update.$inc = { ticketRevenue: cfg.numberPrice };
+  let updatedState = await GameState.findByIdAndUpdate(state._id, update, { new: true });
+  if (updatedState.prizeMode === 'pool') updatedState = await recalcPool(state._id);
 
   return {
     state: updatedState,
@@ -449,13 +603,14 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
 // end-round request can arrive together, and only one of them may settle.
 const roundLocks = new Map();
 
-function pickWinnerAndComplete({ gameSessionUuid, io, force = false }) {
-  const key = `round:${gameSessionUuid}`;
+// Options (admin): winningNumber / winnerUuid force the result, noWinner ends
+// the round without a draw. Without them a pre-set state.forcedWinningNumber is
+// honoured, else the winner is random.
+function pickWinnerAndComplete(opts) {
+  const key = `round:${opts.gameSessionUuid}`;
   const prev = roundLocks.get(key) || Promise.resolve();
-  const run = prev.then(
-    () => pickWinnerAndCompleteInner({ gameSessionUuid, io, force }),
-    () => pickWinnerAndCompleteInner({ gameSessionUuid, io, force })
-  );
+  const task = () => pickWinnerAndCompleteInner(opts);
+  const run = prev.then(task, task);
   const tail = run.catch(() => {});
   roundLocks.set(key, tail);
   tail.then(() => {
@@ -464,10 +619,21 @@ function pickWinnerAndComplete({ gameSessionUuid, io, force = false }) {
   return run;
 }
 
-async function pickWinnerAndCompleteInner({ gameSessionUuid, io, force }) {
+async function pickWinnerAndCompleteInner({
+  gameSessionUuid,
+  io,
+  force = false,
+  winningNumber: forcedNumber = null,
+  winnerUuid: forcedUuid = null,
+  noWinner = false,
+}) {
   const found = await getActiveStateBySessionUuid(gameSessionUuid);
   if (!found) return null;
   const { session, state } = found;
+  const cfg = settingsService.effectiveFor(session);
+
+  // A paused round never ends on its own.
+  if (!force && state.paused) return null;
 
   // A timer-driven call that lost the race to a manual end finds the fresh
   // round here, whose deadline is still ahead — leave it alone.
@@ -476,14 +642,64 @@ async function pickWinnerAndCompleteInner({ gameSessionUuid, io, force }) {
     return null;
   }
 
+  const entries = state.purchasedNumbers;
+  let idx = -1;
+  let endedBy = force ? 'admin' : 'timer';
+  if (noWinner) {
+    endedBy = 'void';
+  } else if (forcedNumber != null) {
+    idx = entries.findIndex((p) => p.number === Number(forcedNumber));
+    if (idx < 0) {
+      const err = new Error(`Number ${forcedNumber} has not been bought this round`);
+      err.status = 400;
+      throw err;
+    }
+    endedBy = 'admin_forced';
+  } else if (forcedUuid) {
+    const mine = entries.map((p, i) => (p.userUuid === forcedUuid ? i : -1)).filter((i) => i >= 0);
+    if (mine.length === 0) {
+      const err = new Error('That player holds no number this round');
+      err.status = 400;
+      throw err;
+    }
+    idx = mine[Math.floor(Math.random() * mine.length)];
+    endedBy = 'admin_forced';
+  } else if (entries.length > 0) {
+    const rigged =
+      state.forcedWinningNumber != null
+        ? entries.findIndex((p) => p.number === state.forcedWinningNumber)
+        : -1;
+    if (rigged >= 0) {
+      idx = rigged;
+      endedBy = force ? 'admin_forced' : 'timer_forced';
+    } else {
+      idx = Math.floor(Math.random() * entries.length);
+    }
+  }
+
   // Stop the old round's timer before settling so it can't fire mid-payout.
   stopSessionTimer(gameSessionUuid);
 
   let winner = null;
   let winningNumber = null;
-  if (state.purchasedNumbers.length > 0) {
-    const idx = Math.floor(Math.random() * state.purchasedNumbers.length);
-    const winningEntry = state.purchasedNumbers[idx];
+  if (noWinner && entries.length > 0) {
+    // No draw: every bet is settled as a loss, nobody is paid.
+    try {
+      for (const p of entries) {
+        if (p.adminGranted) continue;
+        await walletService.updateUserCoinAction(
+          p.userUuid,
+          'CAPTURE',
+          cfg.numberPrice,
+          p.betUuid || state.roundId
+        );
+      }
+    } catch (apiErr) {
+      console.error('[gameService] GameOn SDK usercoin-action failed', apiErr.message);
+    }
+  }
+  if (idx >= 0) {
+    const winningEntry = entries[idx];
     winner = { uuid: winningEntry.userUuid, name: winningEntry.userName };
     winningNumber = winningEntry.number;
 
@@ -502,16 +718,18 @@ async function pickWinnerAndCompleteInner({ gameSessionUuid, io, force }) {
     // prize (pool minus a stake of 0) and every other bet captures nothing.
     try {
       for (const [i, p] of state.purchasedNumbers.entries()) {
+        // Admin-granted numbers were never registered with GameOn.
+        if (p.adminGranted) continue;
         // Bets placed before betUuid existed fall back to the round id.
         const betUuid = p.betUuid || state.roundId;
         if (i === idx) {
-          const amountWon = state.poolAmount - config.game.numberPrice;
+          const amountWon = state.poolAmount - cfg.numberPrice;
           await walletService.updateUserCoinAction(p.userUuid, 'WIN', amountWon, betUuid);
         } else {
           await walletService.updateUserCoinAction(
             p.userUuid,
             'CAPTURE',
-            config.game.numberPrice,
+            cfg.numberPrice,
             betUuid
           );
         }
@@ -528,9 +746,13 @@ async function pickWinnerAndCompleteInner({ gameSessionUuid, io, force }) {
     winnerName: winner?.name || '',
     winningNumber,
     poolAmount: state.poolAmount,
-    prizeLkr: config.game.prizeLkr,
+    prizeLkr: state.prizeLkr ?? cfg.prizeLkr,
     totalPurchases: state.purchasedNumbers.length,
     purchases: state.purchasedNumbers,
+    endedBy,
+    prizeMode: state.prizeMode || 'fixed',
+    ticketRevenue: state.ticketRevenue || 0,
+    voided: noWinner,
     completedAt: new Date(),
   });
 
@@ -540,7 +762,7 @@ async function pickWinnerAndCompleteInner({ gameSessionUuid, io, force }) {
   stopSessionTimer(gameSessionUuid);
   stopBroadcastTicker(gameSessionUuid);
 
-  const newState = await createRoundState(gameSessionUuid, io);
+  const newState = await createRoundState(gameSessionUuid, io, session);
 
   session.gameStateId = newState._id;
   await session.save();
@@ -548,10 +770,11 @@ async function pickWinnerAndCompleteInner({ gameSessionUuid, io, force }) {
   if (io) {
     const room = `game_session_${gameSessionUuid}`;
     io.to(room).emit('game:winner', {
+      gameSessionUuid,
       winner,
       winningNumber,
       poolAmount: state.poolAmount,
-      prizeLkr: config.game.prizeLkr,
+      prizeLkr: state.prizeLkr ?? cfg.prizeLkr,
       roundId: state.roundId,
       purchasedUserUuids: state.purchasedNumbers.map((n) => n.userUuid),
     });
@@ -560,13 +783,14 @@ async function pickWinnerAndCompleteInner({ gameSessionUuid, io, force }) {
       const fresh = await getActiveStateBySessionUuid(gameSessionUuid);
       if (!fresh) return;
       io.to(room).emit('game:reset', buildPublicState(fresh.session, fresh.state));
-    }, 5000);
+    }, cfg.winnerRevealDelayMs);
   }
 
   return {
     winner,
     winningNumber,
     poolAmount: state.poolAmount,
+    endedBy,
     endedRoundId: state.roundId,
     newRound: buildPublicState(session, newState),
   };
@@ -596,18 +820,13 @@ function startBroadcastTicker({ gameSessionUuid, io }) {
   const room = `game_session_${gameSessionUuid}`;
   const handle = setInterval(async () => {
     const found = await getActiveStateBySessionUuid(gameSessionUuid).catch(() => null);
-    if (!found || !found.state.deadline) {
+    if (!found || !found.state.deadline || found.state.paused) {
       stopBroadcastTicker(gameSessionUuid);
       return;
     }
-    const remainingMs = Math.max(new Date(found.state.deadline).getTime() - Date.now(), 0);
-    io.to(room).emit('game:timer', {
-      gameSessionUuid,
-      deadline: found.state.deadline,
-      remainingMs,
-      remainingSeconds: Math.ceil(remainingMs / 1000),
-    });
-    if (remainingMs <= 0) {
+    const payload = buildTimerPayload(gameSessionUuid, found.state);
+    io.to(room).emit('game:timer', payload);
+    if (payload.remainingMs <= 0) {
       stopBroadcastTicker(gameSessionUuid);
     }
   }, 1000);
@@ -625,8 +844,10 @@ function stopBroadcastTicker(gameSessionUuid) {
 async function rehydrateTimers(io) {
   const activeStates = await GameState.find({ completed: false });
   for (const state of activeStates) {
+    if (state.paused) continue; // stays frozen until an admin resumes it
     if (!state.timerStarted || !state.deadline) {
-      const deadline = new Date(Date.now() + config.game.intervalMs);
+      const owner = await GameSession.findOne({ gameSessionUuid: state.gameSessionUuid });
+      const deadline = new Date(Date.now() + settingsService.effectiveFor(owner).intervalMs);
       await GameState.findByIdAndUpdate(state._id, {
         $set: { timerStarted: true, deadline, sessionStartTime: new Date() },
       });
@@ -664,6 +885,15 @@ async function addPlayerToSession({ gameSessionUuid, player }) {
 
 module.exports = {
   createRoomV2,
+  createRoundState,
+  computePrize,
+  recalcPool,
+  getLkrPerChip,
+  getNumberCount,
+  remainingMsFor,
+  buildTimerPayload,
+  stopSessionTimer,
+  stopBroadcastTicker,
   getActiveStateBySessionUuid,
   getLatestActiveState,
   getSpectatorState,
@@ -673,6 +903,8 @@ module.exports = {
   startBroadcastTicker,
   rehydrateTimers,
   addPlayerToSession,
+  ensureListedMember,
+  listPublicSessions,
   buildPublicState,
   buildJoinLinks,
 };

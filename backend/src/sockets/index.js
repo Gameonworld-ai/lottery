@@ -27,6 +27,21 @@ function attachSocket(httpServer) {
     let joinedSession = null;
     let userUuid = null;
 
+    // A socket follows ONE session at a time: switching sessions in the game
+    // leaves the previous room, so its broadcasts stop arriving here.
+    const leaveCurrent = (exceptId) => {
+      for (const r of socket.rooms) {
+        if (r.startsWith('game_session_') && r !== `game_session_${exceptId}`) socket.leave(r);
+      }
+      if (joinedSession && joinedSession !== exceptId) {
+        const prev = joinedSession;
+        const count = bumpCount(prev, -1);
+        io.to(`game_session_${prev}`).emit('connection:count', { gameSessionUuid: prev, count });
+        io.to(`game_session_${prev}`).emit('player:left', { uuid: userUuid });
+        joinedSession = null;
+      }
+    };
+
     socket.on('session:join', async (payload, ack) => {
       try {
         const { uuid, gameSessionUuid, name, profileImage } = payload || {};
@@ -42,7 +57,8 @@ function attachSocket(httpServer) {
           return;
         }
 
-        const player = session.players.find((p) => p.uuid === uuid);
+        // Listed sessions seat any already-registered player on join.
+        const player = await gameService.ensureListedMember(session, uuid);
         if (!player) {
           // Players must be pre-registered via createRoomV2.
           socket.emit('session:not_found', { reason: 'user_not_in_session', gameSessionUuid });
@@ -51,27 +67,20 @@ function attachSocket(httpServer) {
         }
 
         const room = `game_session_${gameSessionUuid}`;
+        const rejoin = joinedSession === gameSessionUuid;
+        leaveCurrent(gameSessionUuid);
         socket.join(room);
         joinedSession = gameSessionUuid;
         userUuid = uuid;
-        const count = bumpCount(gameSessionUuid, 1);
+        const count = rejoin ? sessionConnections.get(gameSessionUuid) || 1 : bumpCount(gameSessionUuid, 1);
 
         const found = await gameService.getActiveStateBySessionUuid(gameSessionUuid);
         const publicState = found
           ? gameService.buildPublicState(found.session, found.state)
           : null;
 
-        if (publicState && found.state.deadline) {
-          const remainingMs = Math.max(
-            new Date(found.state.deadline).getTime() - Date.now(),
-            0
-          );
-          socket.emit('game:timer', {
-            gameSessionUuid,
-            deadline: found.state.deadline,
-            remainingMs,
-            remainingSeconds: Math.ceil(remainingMs / 1000),
-          });
+        if (publicState && (found.state.deadline || found.state.paused)) {
+          socket.emit('game:timer', gameService.buildTimerPayload(gameSessionUuid, found.state));
         }
 
         socket.emit('session:joined', { uuid, gameSessionUuid, state: publicState });
@@ -102,20 +111,12 @@ function attachSocket(httpServer) {
           return;
         }
 
+        leaveCurrent(gameSessionUuid);
         socket.join(`game_session_${gameSessionUuid}`);
         const publicState = gameService.buildPublicState(found.session, found.state);
 
-        if (found.state.deadline) {
-          const remainingMs = Math.max(
-            new Date(found.state.deadline).getTime() - Date.now(),
-            0
-          );
-          socket.emit('game:timer', {
-            gameSessionUuid,
-            deadline: found.state.deadline,
-            remainingMs,
-            remainingSeconds: Math.ceil(remainingMs / 1000),
-          });
+        if (found.state.deadline || found.state.paused) {
+          socket.emit('game:timer', gameService.buildTimerPayload(gameSessionUuid, found.state));
         }
 
         if (ack) ack({ status: true, state: publicState });
@@ -184,4 +185,12 @@ function attachSocket(httpServer) {
   return io;
 }
 
-module.exports = { attachSocket };
+function getConnectionCount(gameSessionUuid) {
+  return sessionConnections.get(gameSessionUuid) || 0;
+}
+
+function getAllConnectionCounts() {
+  return Object.fromEntries(sessionConnections);
+}
+
+module.exports = { attachSocket, getConnectionCount, getAllConnectionCounts };

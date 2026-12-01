@@ -1,0 +1,11 @@
+# Build context is the repo root (frontend/Dockerfile builds game + admin).
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+backend
+**/*.log
+**/.DS_Store

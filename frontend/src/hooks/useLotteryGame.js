@@ -16,6 +16,9 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
   const [onlineCount, setOnlineCount] = useState(1);
   const [pendingNumbers, setPendingNumbers] = useState(new Set());
   const [recentlyPurchased, setRecentlyPurchased] = useState(null);
+  // Set from the admin panel: a global banner, and a frozen (paused) timer.
+  const [announcement, setAnnouncement] = useState(null);
+  const [paused, setPaused] = useState(false);
   // Nothing to wait for outside the platform iframe, so treat that as ready.
   const [sessionReady, setSessionReady] = useState(
     () => !expectsPlatformTicket() || Boolean(getSessionToken())
@@ -62,10 +65,18 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
     let cancelled = false;
     // In spectator mode the session uuid is discovered from /game/latest.
     const watchTarget = { current: gameSessionUuid || null };
+    // Events for a session we've switched away from (in flight while the
+    // server moves this socket to the new room) must not touch the board.
+    const isOther = (id) => Boolean(id && watchTarget.current && id !== watchTarget.current);
+
+    // Switching sessions: per-round UI state belongs to the old one.
+    setRemainingMs(null);
+    setPendingNumbers(new Set());
+    setRecentlyPurchased(null);
 
     const watchSession = (sid) => {
       socket.emit('session:watch', { gameSessionUuid: sid }, (resp) => {
-        if (resp?.status && resp.state && !cancelled) setState(resp.state);
+        if (resp?.status && resp.state && !cancelled) applyState(resp.state);
       });
     };
 
@@ -82,17 +93,25 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
           if (!resp?.status) {
             onSessionMissingRef.current?.(resp?.message || 'session_not_found');
           } else if (resp.state) {
-            setState(resp.state);
+            applyState(resp.state);
           }
         }
       );
     };
 
     const handleDisconnect = () => setConnected(false);
-    const handleSessionJoined = ({ state: s }) => { if (s) setState(s); };
+    function applyState(s) {
+      setState(s);
+      if (s?.announcement !== undefined) setAnnouncement(s.announcement);
+      if (s?.paused !== undefined) setPaused(Boolean(s.paused));
+    }
+    const handleSessionJoined = ({ state: s, gameSessionUuid: id }) => {
+      if (s && !isOther(id)) applyState(s);
+    };
     const handleSessionMissing = (info) => onSessionMissingRef.current?.(info?.reason || 'session_not_found');
     const handleUpdate = (next) => {
-      setState(next);
+      if (isOther(next?.gameSessionUuid)) return;
+      applyState(next);
       setPendingNumbers((prev) => {
         if (prev.size === 0) return prev;
         const cloned = new Set(prev);
@@ -102,18 +121,27 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
         return cloned;
       });
     };
-    const handleTimer = ({ remainingMs: ms }) => setRemainingMs(ms);
+    const handleTimer = ({ gameSessionUuid: id, remainingMs: ms, paused: p }) => {
+      if (isOther(id)) return;
+      setRemainingMs(ms);
+      setPaused(Boolean(p));
+    };
+    const handleAnnouncement = (a) => setAnnouncement(a);
     const handleWinner = (info) => {
+      if (isOther(info?.gameSessionUuid)) return;
       onWinnerRef.current?.(info);
       refreshBalance();
     };
     const handleReset = (next) => {
-      setState(next);
+      if (isOther(next?.gameSessionUuid)) return;
+      applyState(next);
       setRemainingMs(null);
       setPendingNumbers(new Set());
       setRecentlyPurchased(null);
     };
-    const handleConnCount = ({ count }) => setOnlineCount(count);
+    const handleConnCount = ({ gameSessionUuid: id, count }) => {
+      if (!isOther(id)) setOnlineCount(count);
+    };
     const handlePurchaseSuccess = (info) => {
       setRecentlyPurchased(info.number);
       setBalance(info.balance);
@@ -148,6 +176,7 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
     socket.on('purchase:success', handlePurchaseSuccess);
     socket.on('purchase:error', handlePurchaseError);
     socket.on('player:joined', handlePlayerJoined);
+    socket.on('game:announcement', handleAnnouncement);
 
     if (!socket.connected) socket.connect();
     else handleConnect();
@@ -174,7 +203,10 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
       retryId = setInterval(fetchLatest, 10000);
     } else {
       getCurrentGame(gameSessionUuid)
-        .then((s) => { if (s && !cancelled) setState((prev) => prev || s); })
+        .then((s) => {
+          // Keep a fresher socket state for this session; replace one from another session.
+          if (s && !cancelled) setState((prev) => (prev?.gameSessionUuid === s.gameSessionUuid ? prev : s));
+        })
         .catch(() => {});
       refreshBalance();
     }
@@ -194,18 +226,19 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
       socket.off('purchase:success', handlePurchaseSuccess);
       socket.off('purchase:error', handlePurchaseError);
       socket.off('player:joined', handlePlayerJoined);
+      socket.off('game:announcement', handleAnnouncement);
     };
   }, [uuid, gameSessionUuid, spectator, refreshBalance]);
 
   // local 1s tick to smooth out timer between server pushes
   useEffect(() => {
     if (remainingMs == null) return undefined;
-    if (remainingMs <= 0) return undefined;
+    if (remainingMs <= 0 || paused) return undefined;
     const id = setInterval(() => {
       setRemainingMs((prev) => (prev == null ? prev : Math.max(prev - 1000, 0)));
     }, 1000);
     return () => clearInterval(id);
-  }, [remainingMs]);
+  }, [remainingMs, paused]);
 
   const purchase = useCallback(
     async (number) => {
@@ -247,6 +280,8 @@ export function useLotteryGame({ uuid, gameSessionUuid, spectator = false, onWin
     onlineCount,
     pendingNumbers,
     recentlyPurchased,
+    announcement,
+    paused,
     sessionReady,
     purchase,
     refreshBalance,

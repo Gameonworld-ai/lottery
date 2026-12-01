@@ -10,6 +10,7 @@ const routes = require('./routes');
 const errorHandler = require('./middleware/errorHandler');
 const { attachSocket } = require('./sockets');
 const gameService = require('./services/gameService');
+const settingsService = require('./services/settingsService');
 
 async function bootstrap() {
   const app = express();
@@ -43,6 +44,7 @@ async function bootstrap() {
     process.exit(1);
   }
 
+  await settingsService.load();
   await gameService.rehydrateTimers(io);
 
   httpServer.listen(config.port, () => {

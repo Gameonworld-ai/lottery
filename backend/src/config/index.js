@@ -14,6 +14,16 @@ const ONE_NUMBER_PER_USER = true;
 
 const env = process.env.NODE_ENV || 'development';
 
+// "a, b/ ,c" -> ['a', 'b', 'c']: trimmed, no trailing slash (browsers send the
+// Origin header without one, so 'https://x.com/' would never match).
+const originList = (v) =>
+  String(v || '')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+const frontendUrls = originList(process.env.FRONTEND_URL);
+
 const config = {
   env,
   port: toInt(process.env.PORT, 5000),
@@ -40,6 +50,26 @@ const config = {
     // Optional: the session logged-out spectators are shown. When unset they
     // see whichever active session players bet in most recently.
     spectatorSessionUuid: process.env.SPECTATOR_GAME_SESSION_UUID || '',
+
+    // --- Admin-panel tunables (can all be changed live from /admin) --------
+    // Max numbers one player may hold per round (0 = unlimited). Derived from
+    // oneNumberPerUser at boot; the admin panel can set any value.
+    maxNumbersPerUser: null,
+    // Global kill switch for buying numbers.
+    purchasesEnabled: true,
+    // How long the winner animation runs before the board resets (ms).
+    winnerRevealDelayMs: toInt(process.env.WINNER_REVEAL_DELAY_MS, 5000),
+    // Pin the LKR-per-chip exchange rate (0 = use the live rate).
+    lkrPerChipOverride: 0,
+    // Pay a fixed number of chips instead of converting prizeLkr (0 = off).
+    prizeChipsOverride: 0,
+    // 'fixed' = prize is prizeLkr / prizeChipsOverride.
+    // 'pool'  = prize is poolSeedChips + ticket sales * poolPercent%.
+    prizeMode: process.env.PRIZE_MODE === 'pool' ? 'pool' : 'fixed',
+    // Share of ticket sales paid to the winner in pool mode (rest = house cut).
+    poolPercent: toInt(process.env.POOL_PERCENT, 90),
+    // Starting prize in chips for a pool-mode round (guaranteed minimum).
+    poolSeedChips: toInt(process.env.POOL_SEED_CHIPS, 0),
   },
 
   wallet: {
@@ -50,16 +80,31 @@ const config = {
     creditPath: process.env.WALLET_CREDIT_PATH || '/wallet/credit',
   },
 
-  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
+  // First FRONTEND_URL entry is the game's public URL (used in join links).
+  frontendUrl: frontendUrls[0] || 'http://localhost:5173',
+  // Origins allowed by both Express CORS and Socket.io: the game frontend and
+  // the admin panel (dev + prod), plus anything in FRONTEND_URL,
+  // ADMIN_PANEL_URL and SOCKET_IO_CORS_ORIGIN (comma-separated).
   socketCorsOrigin: [
-    'http://localhost:5173',
-    'https://lottery.xcodelab.xyz',
-    'https://mega.xcodelab.xyz',
-    'https://app.gameonworld.ai',
-    'https://gameonworld.ai',
-    'https://dev.gameonworld.ai',
-    'http://localhost:3000',
-    ...(process.env.SOCKET_IO_CORS_ORIGIN ? process.env.SOCKET_IO_CORS_ORIGIN.split(',') : []),
+    ...new Set([
+      // game frontend (dev)
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      // admin panel (dev; Vite moves to 5175 if 5174 is busy)
+      'http://localhost:5174',
+      'http://127.0.0.1:5174',
+      'http://localhost:5175',
+      'http://127.0.0.1:5175',
+      'http://localhost:3000',
+      'https://lottery.xcodelab.xyz',
+      'https://mega.xcodelab.xyz',
+      'https://app.gameonworld.ai',
+      'https://gameonworld.ai',
+      'https://dev.gameonworld.ai',
+      ...frontendUrls,
+      ...originList(process.env.ADMIN_PANEL_URL),
+      ...originList(process.env.SOCKET_IO_CORS_ORIGIN),
+    ]),
   ],
 
   rateLimit: {
@@ -90,5 +135,9 @@ const config = {
   // ship this to the frontend; when unset those endpoints are disabled.
   adminApiKey: process.env.ADMIN_API_KEY || '',
 };
+
+if (config.game.maxNumbersPerUser == null) {
+  config.game.maxNumbersPerUser = config.game.oneNumberPerUser ? 1 : 0;
+}
 
 module.exports = config;

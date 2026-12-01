@@ -16,6 +16,12 @@ const GameSessionSchema = new Schema(
     name: { type: String },
     gameStateId: { type: Schema.Types.ObjectId, ref: 'GameState' },
     players: { type: [PlayerSchema], default: [] },
+    // Admin per-session overrides of the global game settings (round length,
+    // price, prize, grid ...). Keys left out inherit the global value.
+    settings: { type: Schema.Types.Mixed, default: {} },
+    // Shown in the game's session switcher: any registered player can join
+    // and bet in a listed session. Platform rooms (createRoomV2) stay unlisted.
+    listed: { type: Boolean, default: false, index: true },
     status: {
       type: String,
       enum: ['active', 'completed', 'cancelled'],
@@ -23,7 +29,7 @@ const GameSessionSchema = new Schema(
       index: true,
     },
   },
-  { timestamps: { createdAt: 'createDate', updatedAt: 'updatedAt' } }
+  { timestamps: { createdAt: 'createDate', updatedAt: 'updatedAt' }, minimize: false }
 );
 
 module.exports = model('GameSession', GameSessionSchema);
