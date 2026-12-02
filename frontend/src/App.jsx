@@ -135,6 +135,8 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('gameSessionUuid', id);
+        // The launch ?type= picked the first game only; the switch wins now.
+        url.searchParams.delete('type');
         window.history.replaceState(null, '', url);
       } catch {
         // URL API unavailable — the switch still works, it just isn't remembered.
@@ -361,11 +363,15 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
 // Give up on the default-game lookup after this long and open the link as-is.
 const DEFAULT_LOOKUP_TIMEOUT_MS = 2000;
 
+const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+
 /**
- * Opening a GameOn session that has several games lands on the one the admin
- * picked as "Opens first". A link to a specific game opens that game.
+ * Opening a GameOn session that has several games lands on:
+ *   1. the game named by ?type= (e.g. type=Daily), if the session has one;
+ *   2. otherwise the one the admin picked as "Opens first".
+ * A link to a specific game opens that game.
  */
-function DefaultGameRoom({ uuid, gameSessionUuid, spectator }) {
+function DefaultGameRoom({ uuid, gameSessionUuid, type, spectator }) {
   const [resolved, setResolved] = useState(gameSessionUuid ? null : '');
 
   useEffect(() => {
@@ -379,15 +385,19 @@ function DefaultGameRoom({ uuid, gameSessionUuid, spectator }) {
     const timer = setTimeout(() => finish(gameSessionUuid), DEFAULT_LOOKUP_TIMEOUT_MS);
     getSessions([gameSessionUuid])
       .then((list) => {
-        const def = list.find((s) => s.isDefault && s.platformSessionUuid === gameSessionUuid);
-        finish(def?.gameSessionUuid || gameSessionUuid);
+        const here = list.find((s) => s.gameSessionUuid === gameSessionUuid);
+        const platformId = here?.platformSessionUuid || gameSessionUuid;
+        const group = list.filter((s) => s.platformSessionUuid === platformId);
+        const byType = type ? group.find((s) => sameName(s.name, type)) : null;
+        const def = group.find((s) => s.isDefault && platformId === gameSessionUuid);
+        finish(byType?.gameSessionUuid || def?.gameSessionUuid || gameSessionUuid);
       })
       .catch(() => finish(gameSessionUuid));
     return () => {
       done = true;
       clearTimeout(timer);
     };
-  }, [gameSessionUuid]);
+  }, [gameSessionUuid, type]);
 
   if (resolved === null) return null;
   return (
@@ -409,8 +419,8 @@ export default function App() {
     // window so the host page can open the gameonworld login.
     // ?gameSessionUuid=<id> alone watches that session (each session runs
     // its own timeline); with nothing, the most active session is shown.
-    return <DefaultGameRoom spectator gameSessionUuid={initial.gameSessionUuid || undefined} />;
+    return <DefaultGameRoom spectator gameSessionUuid={initial.gameSessionUuid || undefined} type={initial.type} />;
   }
 
-  return <DefaultGameRoom uuid={initial.uuid} gameSessionUuid={initial.gameSessionUuid} />;
+  return <DefaultGameRoom uuid={initial.uuid} gameSessionUuid={initial.gameSessionUuid} type={initial.type} />;
 }
