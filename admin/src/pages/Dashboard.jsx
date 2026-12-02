@@ -16,6 +16,7 @@ export default function Dashboard() {
   const [filter, setFilter] = useState('');
   const [newName, setNewName] = useState('');
   const [newUuid, setNewUuid] = useState('');
+  const [newPlatform, setNewPlatform] = useState('');
   // Optional own round length for the new session ({d,h,m}; all empty = global).
   const [newLen, setNewLen] = useState({ d: '', h: '', m: '' });
 
@@ -38,6 +39,9 @@ export default function Dashboard() {
         return api.createSession({
           name: newName || undefined,
           gameSessionUuid: newUuid || undefined,
+          platformSessionUuid: newPlatform || undefined,
+          // A second game on a GameOn session is reached through that session.
+          listed: newPlatform ? false : undefined,
           settings: ms > 0 ? { intervalMs: ms } : undefined,
         });
       },
@@ -46,6 +50,7 @@ export default function Dashboard() {
     if (r) {
       setNewName('');
       setNewUuid('');
+      setNewPlatform('');
       setNewLen({ d: '', h: '', m: '' });
       reload();
     }
@@ -157,6 +162,11 @@ export default function Dashboard() {
                       <td>
                         <div className="strong">
                           {s.name || '(unnamed)'} {s.listed && <Badge tone="ok">in game</Badge>}
+                          {s.platformSessionUuid && (
+                            <span title={`Shares GameOn session ${s.platformSessionUuid}`}>
+                              <Badge tone="info">linked</Badge>
+                            </span>
+                          )}
                         </div>
                         <div className="mono muted small">{s.gameSessionUuid}</div>
                       </td>
@@ -206,6 +216,9 @@ export default function Dashboard() {
           </Field>
           <Field label="gameSessionUuid" hint="Leave empty to generate one">
             <input value={newUuid} onChange={(e) => setNewUuid(e.target.value)} placeholder="optional" />
+          </Field>
+          <Field label="Same GameOn session as" hint="Optional: run alongside this gameSessionUuid">
+            <input value={newPlatform} onChange={(e) => setNewPlatform(e.target.value)} placeholder="optional" />
           </Field>
           <Field label="Round length" hint="Empty = use the global setting">
             <div className="row tight">

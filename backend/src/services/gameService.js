@@ -334,8 +334,18 @@ async function getSpectatorState() {
 async function ensureListedMember(session, uuid) {
   const existing = session.players.find((p) => p.uuid === uuid);
   if (existing) return existing;
-  if (!uuid || !session.listed || session.status !== 'active') return null;
-  const other = await GameSession.findOne({ 'players.uuid': uuid }, { 'players.$': 1 });
+  if (!uuid || session.status !== 'active') return null;
+  const platformId = session.platformSessionUuid;
+  if (!session.listed && !platformId) return null;
+  // A game linked to a GameOn session admits that session's players even when
+  // it is not listed; a listed game admits any registered player.
+  const scope = session.listed
+    ? { 'players.uuid': uuid }
+    : {
+        'players.uuid': uuid,
+        $or: [{ gameSessionUuid: platformId }, { platformSessionUuid: platformId }],
+      };
+  const other = await GameSession.findOne(scope, { 'players.$': 1 });
   const known = other?.players?.[0];
   if (!known) return null;
   const player = { name: known.name || 'Player', uuid, profileImage: known.profileImage || '', ready: true };
@@ -348,10 +358,25 @@ async function ensureListedMember(session, uuid) {
   return player;
 }
 
+/** The GameOn gameSessionUuid a game's bets are registered against. */
+function platformIdOf(session) {
+  return session?.platformSessionUuid || session?.gameSessionUuid;
+}
+
 /** Sessions shown in the game's switcher, plus `include` ids (if active). */
 async function listPublicSessions(include = []) {
   const or = [{ listed: true }];
-  if (include.length) or.push({ gameSessionUuid: { $in: include } });
+  if (include.length) {
+    or.push({ gameSessionUuid: { $in: include } });
+    // Every game sharing the player's GameOn session, listed or not.
+    const linked = await GameSession.find(
+      { gameSessionUuid: { $in: include } },
+      { gameSessionUuid: 1, platformSessionUuid: 1 }
+    );
+    const platformIds = [...new Set(linked.map(platformIdOf))];
+    or.push({ platformSessionUuid: { $in: platformIds } });
+    or.push({ gameSessionUuid: { $in: platformIds } });
+  }
   const sessions = await GameSession.find({ status: 'active', $or: or }).sort({ createDate: 1 });
   const states = await GameState.find({
     gameSessionUuid: { $in: sessions.map((s) => s.gameSessionUuid) },
@@ -367,6 +392,8 @@ async function listPublicSessions(include = []) {
         gameSessionUuid: session.gameSessionUuid,
         name: session.name,
         listed: Boolean(session.listed),
+        platformSessionUuid: platformIdOf(session),
+        roundId: state.roundId,
         deadline: state.deadline,
         remainingMs: remainingMsFor(state),
         paused: Boolean(state.paused),
@@ -485,17 +512,18 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
   // Each bet gets its own betUuid, sent as sessionUuid here and reused when the
   // bet is settled so GameOn can match the settlement to this exact bet.
   const betUuid = uuidv4();
+  const platformSessionUuid = platformIdOf(session);
   const validationPayload = sessionToken
     ? {
         sessionUuid: betUuid,
         sessionToken,
-        gameSessionUuid,
+        gameSessionUuid: platformSessionUuid,
         amount: cfg.numberPrice,
       }
     : {
         sessionUuid: betUuid,
         userUuid,
-        gameSessionUuid,
+        gameSessionUuid: platformSessionUuid,
         amount: cfg.numberPrice,
       };
   try {
@@ -523,7 +551,8 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
   const debitResult =
     cfg.numberPrice > 0
       ? await walletService.debit(userUuid, cfg.numberPrice, {
-          gameSessionUuid,
+          gameSessionUuid: platformSessionUuid,
+          gameId: gameSessionUuid,
           roundId: state.roundId,
           number: numericNumber,
           reason: 'lottery_ticket',
@@ -705,7 +734,8 @@ async function pickWinnerAndCompleteInner({
 
     try {
       await walletService.credit(winner.uuid, state.poolAmount, {
-        gameSessionUuid,
+        gameSessionUuid: platformIdOf(session),
+        gameId: gameSessionUuid,
         roundId: state.roundId,
         reason: 'lottery_winnings',
       });
@@ -905,6 +935,7 @@ module.exports = {
   addPlayerToSession,
   ensureListedMember,
   listPublicSessions,
+  platformIdOf,
   buildPublicState,
   buildJoinLinks,
 };

@@ -22,6 +22,10 @@ const GameSessionSchema = new Schema(
     // Shown in the game's session switcher: any registered player can join
     // and bet in a listed session. Platform rooms (createRoomV2) stay unlisted.
     listed: { type: Boolean, default: false, index: true },
+    // GameOn gameSessionUuid this game reports to. Lets several games (each
+    // with its own rounds / timer / settings) run under ONE platform session:
+    // bets are validated and settled against this id. Null = own id.
+    platformSessionUuid: { type: String, default: null, index: true },
     status: {
       type: String,
       enum: ['active', 'completed', 'cancelled'],

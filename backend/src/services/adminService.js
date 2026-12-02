@@ -57,6 +57,7 @@ function summarizeRound(session, state) {
     name: session.name,
     status: session.status,
     listed: Boolean(session.listed),
+    platformSessionUuid: session.platformSessionUuid || null,
     playerCount: session.players.length,
     roundId: state.roundId,
     gameStateId: state._id,
@@ -105,6 +106,7 @@ async function overview(connectionCounts = {}) {
           name: session.name,
           status: session.status,
           listed: Boolean(session.listed),
+          platformSessionUuid: session.platformSessionUuid || null,
           playerCount: session.players.length,
           roundId: null,
           intervalMs: settingsService.effectiveFor(session).intervalMs,
@@ -145,6 +147,7 @@ async function sessionDetail(gameSessionUuid, online = 0) {
       name: session.name,
       status: session.status,
       listed: Boolean(session.listed),
+      platformSessionUuid: session.platformSessionUuid || null,
       createDate: session.createDate,
       players: session.players,
       joinLinks: gameService.buildJoinLinks(session.gameSessionUuid, session.players),
@@ -497,10 +500,19 @@ async function renamePlayer({ io, gameSessionUuid, uuid, name }) {
 
 // ---------------------------------------------------------------- sessions
 
-async function createSession({ io, name, gameSessionUuid, players, settings, listed = true }) {
+async function createSession({ io, name, gameSessionUuid, players, settings, listed = true, platformSessionUuid }) {
   // Validate before creating anything, so a bad value can't leave a half-made room.
   const clean = settings && Object.keys(settings).length ? settingsService.validateSession(settings) : null;
-  if (clean) {
+  // Another game on an existing GameOn session: it gets its own internal id
+  // (own rounds, timer, settings) but bets go to GameOn under the shared id.
+  platformSessionUuid = String(platformSessionUuid || '').trim() || null;
+  if (platformSessionUuid) {
+    if (gameSessionUuid === platformSessionUuid) gameSessionUuid = null;
+    const parent = await GameSession.findOne({ gameSessionUuid: platformSessionUuid });
+    // Point at the root GameOn id even if a linked game was picked.
+    if (parent?.platformSessionUuid) platformSessionUuid = parent.platformSessionUuid;
+  }
+  if (clean || platformSessionUuid) {
     // Saved first so the very first round already uses the session's settings.
     const id = gameSessionUuid || uuidv4();
     gameSessionUuid = id;
@@ -511,8 +523,9 @@ async function createSession({ io, name, gameSessionUuid, players, settings, lis
       name: name || `Room ${new Date().toISOString().slice(0, 16)}`,
       players: [],
       status: 'active',
-      settings: clean,
+      settings: clean || {},
       listed: listed !== false,
+      platformSessionUuid,
     });
   }
   const result = await gameService.createRoomV2({
@@ -520,10 +533,10 @@ async function createSession({ io, name, gameSessionUuid, players, settings, lis
     players: players || [],
     io,
   });
-  const created = clean ? true : !result.merged;
+  const created = clean || platformSessionUuid ? true : !result.merged;
   if (io) setImmediate(() => io.emit('sessions:changed'));
   // Sessions made from the admin panel show in the game's switcher by default.
-  if (created && !clean) {
+  if (created && !clean && !platformSessionUuid) {
     await GameSession.updateOne({ gameSessionUuid: result.gameSessionUuid }, { $set: { listed: listed !== false } });
   }
   return { gameSessionUuid: result.gameSessionUuid, name: result.name, links: result.links, merged: !created };

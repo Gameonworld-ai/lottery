@@ -92,6 +92,11 @@ export default function SessionDetail({ id }) {
             </h1>
           )}
           <div className="mono muted small">{sid}</div>
+          {session.platformSessionUuid && (
+            <div className="muted small" title="Bets in this game are sent to GameOn under this gameSessionUuid">
+              GameOn session: <span className="mono">{session.platformSessionUuid}</span>
+            </div>
+          )}
         </div>
         <div className="row wrap">
           <Badge tone={session.status === 'active' ? 'ok' : 'danger'}>{session.status}</Badge>
@@ -103,6 +108,32 @@ export default function SessionDetail({ id }) {
               label="Show in game"
             />
           </span>
+          {session.status === 'active' && (
+            <button
+              className="btn small ghost"
+              title="Start a second game under the same GameOn gameSessionUuid, with its own rounds, timer and settings"
+              onClick={async () => {
+                const platformSessionUuid = session.platformSessionUuid || sid;
+                const ok = await confirm({
+                  title: 'Add another game to this GameOn session?',
+                  body: `A new game is created with its own rounds and timer. Its bets go to GameOn under ${platformSessionUuid}, and this session's players see it as a tab in the game.`,
+                });
+                if (!ok) return;
+                const r = await run(
+                  () =>
+                    api.createSession({
+                      platformSessionUuid,
+                      name: `${session.name || 'Game'} (2)`,
+                      listed: false,
+                    }),
+                  'New game created — set its round length and prize below'
+                );
+                if (r?.gameSessionUuid) go('session', r.gameSessionUuid);
+              }}
+            >
+              Add another game
+            </button>
+          )}
           {session.spectatorLink && (
             <button
               className="btn small ghost"

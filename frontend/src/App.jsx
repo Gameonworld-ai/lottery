@@ -248,7 +248,11 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, spectator = false }) 
   return (
     <div className="app-shell">
       <div className="top-row">
-        <PromoBanner />
+        <PromoBanner
+          price={game.state?.numberPrice}
+          prizeLkr={game.state?.prizeLkr}
+          poolAmount={game.state?.poolAmount}
+        />
         <TopBar
           roomName={game.state?.roomName}
           connected={game.connected}
