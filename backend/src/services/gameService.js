@@ -520,18 +520,22 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
   // bet is settled so GameOn can match the settlement to this exact bet.
   const betUuid = uuidv4();
   const platformSessionUuid = platformIdOf(session);
+  // Which game the bet is for (several games can share one GameOn session).
+  const gameType = session.name || 'Lottery';
   const validationPayload = sessionToken
     ? {
         sessionUuid: betUuid,
         sessionToken,
         gameSessionUuid: platformSessionUuid,
         amount: cfg.numberPrice,
+        type: gameType,
       }
     : {
         sessionUuid: betUuid,
         userUuid,
         gameSessionUuid: platformSessionUuid,
         amount: cfg.numberPrice,
+        type: gameType,
       };
   try {
     await axios.post(
