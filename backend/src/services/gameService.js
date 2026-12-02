@@ -383,6 +383,12 @@ async function listPublicSessions(include = []) {
     completed: false,
   });
   const byId = new Map(states.map((s) => [s.gameSessionUuid, s]));
+  // Default game per GameOn session (stored on the main session).
+  const roots = await GameSession.find(
+    { gameSessionUuid: { $in: [...new Set(sessions.map(platformIdOf))] } },
+    { gameSessionUuid: 1, defaultGameUuid: 1 }
+  );
+  const defaultOf = new Map(roots.map((r) => [r.gameSessionUuid, r.defaultGameUuid || r.gameSessionUuid]));
   return sessions
     .filter((s) => byId.has(s.gameSessionUuid))
     .map((session) => {
@@ -393,6 +399,7 @@ async function listPublicSessions(include = []) {
         name: session.name,
         listed: Boolean(session.listed),
         platformSessionUuid: platformIdOf(session),
+        isDefault: defaultOf.get(platformIdOf(session)) === session.gameSessionUuid,
         roundId: state.roundId,
         deadline: state.deadline,
         remainingMs: remainingMsFor(state),

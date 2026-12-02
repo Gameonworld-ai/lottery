@@ -26,6 +26,9 @@ const GameSessionSchema = new Schema(
     // with its own rounds / timer / settings) run under ONE platform session:
     // bets are validated and settled against this id. Null = own id.
     platformSessionUuid: { type: String, default: null, index: true },
+    // Set on the main (GameOn) session: which of its games a player opening
+    // ?gameSessionUuid=<this id> lands on. Null = this session itself.
+    defaultGameUuid: { type: String, default: null },
     status: {
       type: String,
       enum: ['active', 'completed', 'cancelled'],

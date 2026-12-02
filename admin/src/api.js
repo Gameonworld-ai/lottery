@@ -94,6 +94,7 @@ export const api = {
   reopenSession: (body) => request('POST', '/sessions/reopen', body),
   sessionSettings: (body) => request('POST', '/sessions/settings', body),
   setListed: (body) => request('POST', '/sessions/listed', body),
+  setDefaultGame: (body) => request('POST', '/sessions/default', body),
   addPlayer: (body) => request('POST', '/players/add', body),
   removePlayer: (body) => request('POST', '/players/remove', body),
   renamePlayer: (body) => request('POST', '/players/rename', body),

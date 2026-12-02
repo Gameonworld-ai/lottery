@@ -108,6 +108,31 @@ export default function SessionDetail({ id }) {
               label="Show in game"
             />
           </span>
+          {session.groupGames?.length > 1 && (
+            <label
+              className="row tight small"
+              title="Which game a player sees first when they open this GameOn session. They can still switch with the tabs."
+            >
+              <span className="muted">Opens first:</span>
+              <select
+                value={session.defaultGameUuid}
+                onChange={(e) =>
+                  act(
+                    () => api.setDefaultGame({ gameSessionUuid: e.target.value, isDefault: true }),
+                    'Default game updated'
+                  )
+                }
+              >
+                {session.groupGames.map((g) => (
+                  <option key={g.gameSessionUuid} value={g.gameSessionUuid} disabled={g.status !== 'active'}>
+                    {g.name || g.gameSessionUuid}
+                    {g.gameSessionUuid === sid ? ' (this game)' : ''}
+                    {g.status !== 'active' ? ' (closed)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {session.status === 'active' && (
             <button
               className="btn small ghost"

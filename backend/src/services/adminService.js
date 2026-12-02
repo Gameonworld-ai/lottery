@@ -136,6 +136,24 @@ async function overview(connectionCounts = {}) {
   };
 }
 
+/** The games sharing this session's GameOn id, and which one loads first. */
+async function gameGroup(session) {
+  const rootId = gameService.platformIdOf(session);
+  const [root, games] = await Promise.all([
+    GameSession.findOne({ gameSessionUuid: rootId }, { defaultGameUuid: 1 }),
+    GameSession.find(
+      { $or: [{ gameSessionUuid: rootId }, { platformSessionUuid: rootId }] },
+      { gameSessionUuid: 1, name: 1, status: 1 }
+    ).sort({ createDate: 1 }),
+  ]);
+  const defaultGameUuid = root?.defaultGameUuid || rootId;
+  return {
+    isDefault: defaultGameUuid === session.gameSessionUuid,
+    defaultGameUuid,
+    groupGames: games.map((g) => ({ gameSessionUuid: g.gameSessionUuid, name: g.name, status: g.status })),
+  };
+}
+
 async function sessionDetail(gameSessionUuid, online = 0) {
   const session = await GameSession.findOne({ gameSessionUuid });
   if (!session) throw httpError(404, 'Session not found');
@@ -148,6 +166,7 @@ async function sessionDetail(gameSessionUuid, online = 0) {
       status: session.status,
       listed: Boolean(session.listed),
       platformSessionUuid: session.platformSessionUuid || null,
+      ...(await gameGroup(session)),
       createDate: session.createDate,
       players: session.players,
       joinLinks: gameService.buildJoinLinks(session.gameSessionUuid, session.players),
@@ -542,6 +561,21 @@ async function createSession({ io, name, gameSessionUuid, players, settings, lis
   return { gameSessionUuid: result.gameSessionUuid, name: result.name, links: result.links, merged: !created };
 }
 
+/**
+ * Make this game the one players land on when they open its GameOn session
+ * (?gameSessionUuid=<main id>). `isDefault: false` goes back to the main game.
+ */
+async function setDefaultGame({ io, gameSessionUuid, isDefault = true }) {
+  const session = await GameSession.findOne({ gameSessionUuid });
+  if (!session) throw httpError(404, 'Session not found');
+  const rootId = gameService.platformIdOf(session);
+  const value = isDefault && rootId !== gameSessionUuid ? gameSessionUuid : null;
+  const root = await GameSession.findOneAndUpdate({ gameSessionUuid: rootId }, { $set: { defaultGameUuid: value } }, { new: true });
+  if (!root) throw httpError(404, `Main GameOn session ${rootId} not found`);
+  if (io) io.emit('sessions:changed');
+  return { platformSessionUuid: rootId, defaultGameUuid: value || rootId };
+}
+
 /** Show / hide a session in the game's session switcher. */
 async function setSessionListed({ io, gameSessionUuid, listed }) {
   const s = await GameSession.findOneAndUpdate({ gameSessionUuid }, { $set: { listed: Boolean(listed) } }, { new: true });
@@ -750,6 +784,7 @@ async function setAnnouncement({ io, message, type, active }) {
 }
 
 module.exports = {
+  setDefaultGame,
   overview,
   sessionDetail,
   endRound,

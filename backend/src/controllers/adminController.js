@@ -93,5 +93,6 @@ module.exports = {
   resetSettings: action('settings.reset', adminService.resetSettings),
   updateSessionSettings: action('session.settings', adminService.updateSessionSettings),
   setSessionListed: action('session.listed', adminService.setSessionListed),
+  setDefaultGame: action('session.default', adminService.setDefaultGame),
   setAnnouncement: action('announcement.set', adminService.setAnnouncement),
 };

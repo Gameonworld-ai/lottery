@@ -73,6 +73,7 @@ adminRouter.post('/sessions/close', admin.closeSession);
 adminRouter.post('/sessions/reopen', admin.reopenSession);
 adminRouter.post('/sessions/settings', admin.updateSessionSettings);
 adminRouter.post('/sessions/listed', admin.setSessionListed);
+adminRouter.post('/sessions/default', admin.setDefaultGame);
 adminRouter.post('/players/add', admin.addPlayer);
 adminRouter.post('/players/remove', admin.removePlayer);
 adminRouter.post('/players/rename', admin.renamePlayer);

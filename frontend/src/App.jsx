@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { PromoBanner } from './components/PromoBanner';
 import { Hero } from './components/Hero';
@@ -14,6 +14,7 @@ import { SessionSwitcher } from './components/SessionSwitcher';
 import { useLotteryGame } from './hooks/useLotteryGame';
 import { useToasts } from './hooks/useToasts';
 import { readSessionParams } from './utils/url';
+import { getSessions } from './services/api';
 import { useT } from './i18n/index.jsx';
 import { useCurrency } from './currency/index.jsx';
 
@@ -27,7 +28,7 @@ function goToLogin() {
   window.parent.postMessage({ type: 'showLogin', url: LOGIN_REDIRECT_URL }, '*');
 }
 
-function GameRoom({ uuid, gameSessionUuid: initialSession, spectator = false }) {
+function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = false }) {
   const t = useT();
   // The session being played/watched; the switcher changes it without a reload.
   const [gameSessionUuid, setGameSessionUuid] = useState(initialSession || null);
@@ -269,7 +270,7 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, spectator = false }) 
         <div className={`game-main-col ${switching ? 'is-switching' : ''}`}>
           <SessionSwitcher
             activeId={currentSession}
-            homeId={initialSession}
+            homeId={homeId || initialSession}
             onSwitch={switchSession}
             live={
               switching || !game.state
@@ -357,6 +358,48 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, spectator = false }) 
   );
 }
 
+// Give up on the default-game lookup after this long and open the link as-is.
+const DEFAULT_LOOKUP_TIMEOUT_MS = 2000;
+
+/**
+ * Opening a GameOn session that has several games lands on the one the admin
+ * picked as "Opens first". A link to a specific game opens that game.
+ */
+function DefaultGameRoom({ uuid, gameSessionUuid, spectator }) {
+  const [resolved, setResolved] = useState(gameSessionUuid ? null : '');
+
+  useEffect(() => {
+    if (!gameSessionUuid) return undefined;
+    let done = false;
+    const finish = (id) => {
+      if (done) return;
+      done = true;
+      setResolved(id);
+    };
+    const timer = setTimeout(() => finish(gameSessionUuid), DEFAULT_LOOKUP_TIMEOUT_MS);
+    getSessions([gameSessionUuid])
+      .then((list) => {
+        const def = list.find((s) => s.isDefault && s.platformSessionUuid === gameSessionUuid);
+        finish(def?.gameSessionUuid || gameSessionUuid);
+      })
+      .catch(() => finish(gameSessionUuid));
+    return () => {
+      done = true;
+      clearTimeout(timer);
+    };
+  }, [gameSessionUuid]);
+
+  if (resolved === null) return null;
+  return (
+    <GameRoom
+      uuid={uuid}
+      spectator={spectator}
+      gameSessionUuid={resolved || undefined}
+      homeId={gameSessionUuid}
+    />
+  );
+}
+
 export default function App() {
   const initial = readSessionParams();
 
@@ -366,8 +409,8 @@ export default function App() {
     // window so the host page can open the gameonworld login.
     // ?gameSessionUuid=<id> alone watches that session (each session runs
     // its own timeline); with nothing, the most active session is shown.
-    return <GameRoom spectator gameSessionUuid={initial.gameSessionUuid || undefined} />;
+    return <DefaultGameRoom spectator gameSessionUuid={initial.gameSessionUuid || undefined} />;
   }
 
-  return <GameRoom uuid={initial.uuid} gameSessionUuid={initial.gameSessionUuid} />;
+  return <DefaultGameRoom uuid={initial.uuid} gameSessionUuid={initial.gameSessionUuid} />;
 }
