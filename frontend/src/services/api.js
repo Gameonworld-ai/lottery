@@ -46,6 +46,14 @@ export async function getCurrentGame(gameSessionUuid) {
   return data?.payload || null;
 }
 
+// Sessions the player can switch between. `include` (ids) adds the player's
+// own rooms even when the admin hasn't listed them.
+export async function getSessions(include = []) {
+  const ids = [...new Set(include.filter(Boolean))];
+  const { data } = await api.get('/game/sessions', { params: ids.length ? { include: ids.join(',') } : {} });
+  return data?.payload || [];
+}
+
 export async function getLatestGame() {
   const { data } = await api.get('/game/latest');
   return data?.payload || null;

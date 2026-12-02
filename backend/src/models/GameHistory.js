@@ -18,10 +18,16 @@ const GameHistorySchema = new Schema(
           userUuid: String,
           userName: String,
           purchasedAt: Date,
+          adminGranted: Boolean,
         },
       ],
       default: [],
     },
+    // How the round ended: 'timer' | 'admin' | 'admin_forced' | 'void'.
+    endedBy: { type: String, default: 'timer' },
+    prizeMode: { type: String, default: 'fixed' },
+    ticketRevenue: { type: Number, default: 0 },
+    voided: { type: Boolean, default: false },
     completedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }

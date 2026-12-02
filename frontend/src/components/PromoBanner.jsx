@@ -2,32 +2,38 @@ import React from 'react';
 import { useT } from '../i18n/index.jsx';
 import { useCurrency } from '../currency/index.jsx';
 
-// Cash prize advertised in the banner, in LKR. In LKR mode it shows as rupees;
-// otherwise as its USD/chip equivalent at the live rate.
+// Fallback prize (LKR) until the session's own prize has loaded.
 const PROMO_PRIZE_LKR = Number(import.meta.env.VITE_PROMO_PRIZE_LKR) || 10000;
 
-/** Top promo strip — Figma "Gameon" node 39347:17529. */
-export function PromoBanner() {
+/**
+ * Top promo strip — Figma "Gameon" node 39347:17529. Shows the current
+ * session's own ticket price and prize, so each game advertises its settings.
+ */
+export function PromoBanner({ price = 0, prizeLkr, poolAmount }) {
   const t = useT();
-  const { currency, rate } = useCurrency();
+  const { currency, rate, fmt } = useCurrency();
   const isLkr = currency === 'lkr';
+  const lkr = prizeLkr ?? (poolAmount != null ? poolAmount * rate : PROMO_PRIZE_LKR);
+  const chips = poolAmount ?? lkr / rate;
   const amount = isLkr
-    ? PROMO_PRIZE_LKR.toLocaleString('en-US')
-    : (PROMO_PRIZE_LKR / rate).toLocaleString('en-US', {
+    ? Math.round(lkr).toLocaleString('en-US')
+    : chips.toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });
+  const free = !(price > 0);
+  const entryLabel = free ? t('promo.free') : fmt(price);
 
   return (
     <div className="promo-wrap">
       <section
         className="promo-banner"
-        aria-label={`${t('promo.free')} ${t('promo.entry')} — ${t('promo.win')} ${isLkr ? 'LKR' : 'USD'} ${amount}`}
+        aria-label={`${entryLabel} ${t('promo.entry')} — ${t('promo.win')} ${isLkr ? 'LKR' : 'USD'} ${amount}`}
       >
         <img className="promo-art" src="/promo-balls.webp" alt="" aria-hidden="true" />
 
         <span className="promo-entry" aria-hidden="true">
-          <span className="promo-free">{t('promo.free')}</span>
+          <span className="promo-free">{entryLabel}</span>
           <span className="promo-entry-word">{t('promo.entry')}</span>
         </span>
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { PromoBanner } from './components/PromoBanner';
 import { Hero } from './components/Hero';
@@ -9,9 +9,12 @@ import { WinnerModal } from './components/WinnerModal';
 import { LoserModal } from './components/LoserModal';
 import { Toasts } from './components/Toasts';
 import { JoinPrompt } from './components/JoinPrompt';
+import { AdminBanner } from './components/AdminBanner';
+import { SessionSwitcher } from './components/SessionSwitcher';
 import { useLotteryGame } from './hooks/useLotteryGame';
 import { useToasts } from './hooks/useToasts';
 import { readSessionParams } from './utils/url';
+import { getSessions } from './services/api';
 import { useT } from './i18n/index.jsx';
 import { useCurrency } from './currency/index.jsx';
 
@@ -25,8 +28,10 @@ function goToLogin() {
   window.parent.postMessage({ type: 'showLogin', url: LOGIN_REDIRECT_URL }, '*');
 }
 
-function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
+function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = false }) {
   const t = useT();
+  // The session being played/watched; the switcher changes it without a reload.
+  const [gameSessionUuid, setGameSessionUuid] = useState(initialSession || null);
   const { fmt, fmtLkr } = useCurrency();
   const [purchaseTarget, setPurchaseTarget] = useState(null);
   const [winnerInfo, setWinnerInfo] = useState(null);
@@ -104,7 +109,7 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
 
   const game = useLotteryGame({
     uuid,
-    gameSessionUuid,
+    gameSessionUuid: gameSessionUuid || undefined,
     spectator,
     onWinner: handleWinner,
     onPurchaseError: handlePurchaseError,
@@ -113,6 +118,33 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
     onPlayerJoined: handlePlayerJoined,
   });
 
+  // Spectators without a chosen session watch whatever /game/latest picked.
+  const currentSession = gameSessionUuid || game.state?.gameSessionUuid || null;
+  // Just switched: the board still shows the previous session until the
+  // new one's state arrives — don't let anyone buy from it.
+  const switching = Boolean(gameSessionUuid && game.state && game.state.gameSessionUuid !== gameSessionUuid);
+
+  const switchSession = useCallback(
+    (id) => {
+      if (!id || id === currentSession) return;
+      setGameSessionUuid(id);
+      setPurchaseTarget(null);
+      setWinnerInfo(null);
+      setSessionError(null);
+      // Keep the choice on reload / when the link is shared.
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('gameSessionUuid', id);
+        // The launch ?type= picked the first game only; the switch wins now.
+        url.searchParams.delete('type');
+        window.history.replaceState(null, '', url);
+      } catch {
+        // URL API unavailable — the switch still works, it just isn't remembered.
+      }
+    },
+    [currentSession]
+  );
+
   const me = useMemo(
     () => game.state?.players?.find((p) => p.uuid === uuid),
     [game.state, uuid]
@@ -120,19 +152,32 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
 
   const handleSelect = useCallback(
     (tile) => {
-      if (tile.purchased) return;
+      if (tile.purchased || switching) return;
       if (spectator) {
         goToLogin();
         return;
       }
-      if (
-        game.state?.oneNumberPerUser &&
-        (game.state.numbers || []).some((n) => n.purchased && n.owner?.uuid === uuid)
-      ) {
+      if (game.paused || game.state?.purchasesEnabled === false) {
         push({
           type: 'error',
-          title: t('app.oneNumberLimit'),
-          message: t('app.oneNumberLimitMessage'),
+          title: game.paused ? t('app.roundPaused') : t('app.salesPaused'),
+          message: game.paused ? t('app.roundPausedMessage') : t('app.salesPausedMessage'),
+        });
+        return;
+      }
+      const maxPerUser =
+        game.state?.maxNumbersPerUser ?? (game.state?.oneNumberPerUser ? 1 : 0);
+      const owned = (game.state?.numbers || []).filter(
+        (n) => n.purchased && n.owner?.uuid === uuid
+      ).length;
+      if (maxPerUser > 0 && owned >= maxPerUser) {
+        push({
+          type: 'error',
+          title: maxPerUser === 1 ? t('app.oneNumberLimit') : t('app.maxNumbersLimit'),
+          message:
+            maxPerUser === 1
+              ? t('app.oneNumberLimitMessage')
+              : t('app.maxNumbersLimitMessage', { count: maxPerUser }),
         });
         return;
       }
@@ -146,7 +191,7 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
       }
       setPurchaseTarget(tile);
     },
-    [spectator, uuid, game.balance, game.state, push, t]
+    [spectator, switching, uuid, game.balance, game.state, game.paused, push, t]
   );
 
   const handleConfirmPurchase = useCallback(() => {
@@ -206,7 +251,11 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
   return (
     <div className="app-shell">
       <div className="top-row">
-        <PromoBanner />
+        <PromoBanner
+          price={game.state?.numberPrice}
+          prizeLkr={game.state?.prizeLkr}
+          poolAmount={game.state?.poolAmount}
+        />
         <TopBar
           roomName={game.state?.roomName}
           connected={game.connected}
@@ -220,7 +269,27 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
       </div>
 
       <div className="main-grid">
-        <div className="game-main-col">
+        <div className={`game-main-col ${switching ? 'is-switching' : ''}`}>
+          <SessionSwitcher
+            activeId={currentSession}
+            homeId={homeId || initialSession}
+            onSwitch={switchSession}
+            live={
+              switching || !game.state
+                ? null
+                : {
+                    remainingMs: game.remainingMs,
+                    paused: game.paused,
+                    poolAmount: game.state.poolAmount,
+                    prizeLkr: game.state.prizeLkr,
+                  }
+            }
+          />
+          <AdminBanner
+            announcement={game.announcement}
+            paused={game.paused}
+            purchasesEnabled={game.state?.purchasesEnabled}
+          />
           <Hero state={game.state} remainingMs={game.remainingMs} />
           <NumberGrid
             numbers={game.state?.numbers}
@@ -235,7 +304,7 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
           user={me || { uuid }}
           numbers={game.state?.numbers}
           players={game.state?.players}
-          gameSessionUuid={gameSessionUuid || game.state?.gameSessionUuid}
+          gameSessionUuid={currentSession}
           roundId={game.state?.roundId}
         />
       </div>
@@ -291,6 +360,56 @@ function GameRoom({ uuid, gameSessionUuid, spectator = false }) {
   );
 }
 
+// Give up on the default-game lookup after this long and open the link as-is.
+const DEFAULT_LOOKUP_TIMEOUT_MS = 2000;
+
+const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+
+/**
+ * Opening a GameOn session that has several games lands on:
+ *   1. the game named by ?type= (e.g. type=Daily), if the session has one;
+ *   2. otherwise the one the admin picked as "Opens first".
+ * A link to a specific game opens that game.
+ */
+function DefaultGameRoom({ uuid, gameSessionUuid, type, spectator }) {
+  const [resolved, setResolved] = useState(gameSessionUuid ? null : '');
+
+  useEffect(() => {
+    if (!gameSessionUuid) return undefined;
+    let done = false;
+    const finish = (id) => {
+      if (done) return;
+      done = true;
+      setResolved(id);
+    };
+    const timer = setTimeout(() => finish(gameSessionUuid), DEFAULT_LOOKUP_TIMEOUT_MS);
+    getSessions([gameSessionUuid])
+      .then((list) => {
+        const here = list.find((s) => s.gameSessionUuid === gameSessionUuid);
+        const platformId = here?.platformSessionUuid || gameSessionUuid;
+        const group = list.filter((s) => s.platformSessionUuid === platformId);
+        const byType = type ? group.find((s) => sameName(s.name, type)) : null;
+        const def = group.find((s) => s.isDefault && platformId === gameSessionUuid);
+        finish(byType?.gameSessionUuid || def?.gameSessionUuid || gameSessionUuid);
+      })
+      .catch(() => finish(gameSessionUuid));
+    return () => {
+      done = true;
+      clearTimeout(timer);
+    };
+  }, [gameSessionUuid, type]);
+
+  if (resolved === null) return null;
+  return (
+    <GameRoom
+      uuid={uuid}
+      spectator={spectator}
+      gameSessionUuid={resolved || undefined}
+      homeId={gameSessionUuid}
+    />
+  );
+}
+
 export default function App() {
   const initial = readSessionParams();
 
@@ -298,8 +417,10 @@ export default function App() {
     // No player credentials — show the latest round as a spectator. Any
     // attempt to place a bet posts a showLogin message to the parent
     // window so the host page can open the gameonworld login.
-    return <GameRoom spectator />;
+    // ?gameSessionUuid=<id> alone watches that session (each session runs
+    // its own timeline); with nothing, the most active session is shown.
+    return <DefaultGameRoom spectator gameSessionUuid={initial.gameSessionUuid || undefined} type={initial.type} />;
   }
 
-  return <GameRoom uuid={initial.uuid} gameSessionUuid={initial.gameSessionUuid} />;
+  return <DefaultGameRoom uuid={initial.uuid} gameSessionUuid={initial.gameSessionUuid} type={initial.type} />;
 }

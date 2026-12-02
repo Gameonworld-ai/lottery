@@ -30,6 +30,16 @@ async function getLatest(req, res) {
   });
 }
 
+// Sessions players can switch between (admin "Show in game"), plus the
+// caller's own (possibly unlisted) rooms: ?include=a,b
+async function listSessions(req, res) {
+  const include =
+    typeof req.query.include === 'string'
+      ? req.query.include.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 5)
+      : [];
+  res.json({ status: true, payload: await gameService.listPublicSessions(include) });
+}
+
 async function purchase(req, res) {
   const io = req.app.get('io');
   const { gameSessionUuid, uuid, sessionToken, number } = req.body || {};
@@ -118,9 +128,7 @@ async function getStatus(req, res) {
     return res.status(404).json({ status: false, message: 'No active round found' });
   }
 
-  const now = Date.now();
-  const deadlineMs = state.deadline ? new Date(state.deadline).getTime() : null;
-  const remainingMs = deadlineMs ? Math.max(deadlineMs - now, 0) : null;
+  const remainingMs = gameService.remainingMsFor(state);
 
   res.json({
     status: true,
@@ -132,6 +140,7 @@ async function getStatus(req, res) {
       remainingMs,
       remainingSeconds: remainingMs != null ? Math.ceil(remainingMs / 1000) : null,
       timerStarted: state.timerStarted,
+      paused: Boolean(state.paused),
     },
   });
 }
@@ -165,4 +174,4 @@ async function getTopWinner(req, res) {
   });
 }
 
-module.exports = { getCurrent, getLatest, purchase, history, getStatus, getTopWinner, endRound };
+module.exports = { getCurrent, getLatest, listSessions, purchase, history, getStatus, getTopWinner, endRound };

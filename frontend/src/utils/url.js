@@ -1,9 +1,12 @@
 export function readSessionParams() {
-  if (typeof window === 'undefined') return { uuid: null, gameSessionUuid: null };
+  if (typeof window === 'undefined') return { uuid: null, gameSessionUuid: null, type: null };
   const params = new URLSearchParams(window.location.search);
   return {
     uuid: params.get('uuid'),
     gameSessionUuid: params.get('gameSessionUuid'),
+    // Optional game name (e.g. "Daily") to open within a GameOn session that
+    // runs several games. Same value the backend sends GameOn as a bet's type.
+    type: params.get('type'),
   };
 }
 

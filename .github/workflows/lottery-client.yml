@@ -7,10 +7,13 @@ on:
       - main
     paths:
       - 'frontend/**'
+      - 'admin/**'
+      - '.dockerignore'
       - '.github/workflows/lottery-client.yml'
   pull_request:
     paths:
       - 'frontend/**'
+      - 'admin/**'
 
 jobs:
   
@@ -59,6 +62,15 @@ jobs:
         working-directory: ./frontend
         run: npm run build
 
+      # The admin panel ships inside the client image, served at /admin/.
+      - name: Install admin dependencies
+        working-directory: ./admin
+        run: npm ci
+
+      - name: Build Admin
+        working-directory: ./admin
+        run: npm run build
+
   cd-dev:
     needs: [check-permissions, ci]
     runs-on: ubuntu-latest
@@ -86,7 +98,7 @@ jobs:
       - name: 🚀 Build and Push to Docker Hub
         uses: docker/build-push-action@v5
         with:
-          context: ./frontend
+          context: .
           file: frontend/Dockerfile
           push: true
           tags: |
@@ -172,7 +184,7 @@ jobs:
       - name: 🚀 Build and Push to Docker Hub
         uses: docker/build-push-action@v5
         with:
-          context: ./frontend
+          context: .
           file: frontend/Dockerfile
           push: true
           tags: |

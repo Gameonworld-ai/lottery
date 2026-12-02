@@ -2140,3 +2140,102 @@ body {
     transform: none;
   }
 }
+
+
+/* ====== SESSION SWITCHER (one tab per live game) ====== */
+.session-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.session-switcher-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.session-switcher-tabs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.session-tab {
+  flex: 1 0 160px;
+  max-width: 260px;
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'name time' 'prize prize';
+  gap: 4px 10px;
+  align-items: center;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background: var(--bg-1);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.session-tab:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 59, 0, 0.35);
+}
+.session-tab:focus-visible {
+  outline: 2px solid var(--accent-violet);
+  outline-offset: 2px;
+}
+.session-tab.active {
+  background: var(--grad-primary);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--shadow-lg);
+  cursor: default;
+  transform: none;
+}
+.session-tab-name {
+  grid-area: name;
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.session-tab-time {
+  grid-area: time;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-2);
+  color: var(--ink-soft);
+}
+.session-tab.active .session-tab-time {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+.session-tab-time.soon {
+  background: #ffe5e5;
+  color: #d92d20;
+}
+.session-tab-prize {
+  grid-area: prize;
+  font-size: 18px;
+  font-weight: 800;
+}
+.game-main-col.is-switching > :not(.session-switcher) {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-tab { transition: none; }
+}
