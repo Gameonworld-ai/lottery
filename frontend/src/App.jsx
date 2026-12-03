@@ -52,6 +52,8 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
               name: isYou ? t('common.you') : info.winner.name,
               amount: info.prizeLkr != null ? fmtLkr(info.prizeLkr) : fmt(info.poolAmount),
             })
+          : info?.winningNumber != null
+          ? t('winner.unsoldNumberDrawn', { number: info.winningNumber })
           : t('app.noTicketsPurchased'),
         duration: 5000,
       });

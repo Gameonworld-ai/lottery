@@ -112,8 +112,13 @@ async function endRound(req, res) {
 }
 
 async function history(req, res) {
-  const { gameSessionUuid, limit = 20 } = req.query;
+  const { gameSessionUuid, limit = 20, winnersOnly } = req.query;
   const filter = gameSessionUuid ? { gameSessionUuid } : {};
+  // Filter before the limit, so a run of empty rounds can't push every
+  // winner out of the page. Keeps open draws that hit an unsold number.
+  if (winnersOnly === '1' || winnersOnly === 'true') {
+    filter.$or = [{ winnerUuid: { $ne: null } }, { winningNumber: { $ne: null } }];
+  }
   const records = await GameHistory.find(filter)
     .sort({ completedAt: -1 })
     .limit(Math.min(Number(limit) || 20, 100));

@@ -63,7 +63,7 @@ export function WinnerModal({ open, winner, winningNumber, poolAmount, prizeLkr,
       return;
     }
 
-    if (winner) {
+    if (winner || winningNumber != null) {
       setIsDrawing(true);
       const spinInterval = setInterval(() => {
         setSpinNumber(Math.floor(Math.random() * 50) + 1);
@@ -90,7 +90,7 @@ export function WinnerModal({ open, winner, winningNumber, poolAmount, prizeLkr,
     const closeTimeout = setTimeout(() => onClose(), 5000);
     return () => clearTimeout(closeTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, winner, skipDrawing]);
+  }, [open, winner, winningNumber, skipDrawing]);
 
   return (
     <AnimatePresence>
@@ -149,6 +149,8 @@ export function WinnerModal({ open, winner, winningNumber, poolAmount, prizeLkr,
                       ? isYou
                         ? t('winner.masteredDraw')
                         : t('winner.tookHomePool', { name: winner.name })
+                      : winningNumber != null
+                      ? t('winner.unsoldNumberDrawn', { number: winningNumber })
                       : t('winner.noTicketsRound')}
                   </p>
                 </div>

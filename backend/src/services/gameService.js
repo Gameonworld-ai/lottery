@@ -684,6 +684,8 @@ async function pickWinnerAndCompleteInner({
 
   const entries = state.purchasedNumbers;
   let idx = -1;
+  // Set when an open draw (drawFromSoldOnly off) lands on an unsold number.
+  let drawnNumber = null;
   let endedBy = force ? 'admin' : 'timer';
   if (noWinner) {
     endedBy = 'void';
@@ -712,6 +714,11 @@ async function pickWinnerAndCompleteInner({
     if (rigged >= 0) {
       idx = rigged;
       endedBy = force ? 'admin_forced' : 'timer_forced';
+    } else if (cfg.drawFromSoldOnly === false) {
+      // Open draw: any number on the grid can come up, sold or not.
+      const drawn = Math.floor(Math.random() * getNumberCount(state, cfg));
+      idx = entries.findIndex((p) => p.number === drawn);
+      if (idx < 0) drawnNumber = drawn;
     } else {
       idx = Math.floor(Math.random() * entries.length);
     }
@@ -721,9 +728,10 @@ async function pickWinnerAndCompleteInner({
   stopSessionTimer(gameSessionUuid);
 
   let winner = null;
-  let winningNumber = null;
-  if (noWinner && entries.length > 0) {
-    // No draw: every bet is settled as a loss, nobody is paid.
+  let winningNumber = drawnNumber;
+  if (idx < 0 && entries.length > 0) {
+    // Voided round, or an open draw that hit an unsold number: every bet is
+    // settled as a loss, nobody is paid.
     try {
       for (const p of entries) {
         if (p.adminGranted) continue;

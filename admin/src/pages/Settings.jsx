@@ -18,7 +18,7 @@ export const GROUPS = [
   },
   {
     title: 'Rules & access',
-    keys: ['purchasesEnabled', 'maxNumbersPerUser', 'spectatorSessionUuid'],
+    keys: ['purchasesEnabled', 'drawFromSoldOnly', 'maxNumbersPerUser', 'spectatorSessionUuid'],
   },
 ];
 
@@ -70,6 +70,11 @@ export const META = {
   numberCount: { label: 'Numbers at round start', hint: 'Grid size when a round starts.', type: 'number' },
   numberIncrement: { label: 'Grid growth step', hint: 'Numbers added once every number is sold.', type: 'number' },
   purchasesEnabled: { label: 'Ticket sales on', hint: 'Off = nobody can buy in any session.', type: 'bool' },
+  drawFromSoldOnly: {
+    label: 'Draw only from sold numbers',
+    hint: 'On = the winner is always one of the bought numbers. Off = any number on the grid can be drawn; if nobody bought it, nobody wins.',
+    type: 'bool',
+  },
   maxNumbersPerUser: { label: 'Max numbers per player per round', hint: '0 = unlimited, 1 = one number each.', type: 'number' },
   spectatorSessionUuid: {
     label: 'Spectator session',

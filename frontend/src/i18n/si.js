@@ -85,6 +85,7 @@ export const si = {
   'winner.masteredDraw': 'ඔබ ඇඳීම ජයගත්තා!',
   'winner.tookHomePool': '{name} සම්පූර්ණ ත්‍යාග මුදල දිනාගත්තා.',
   'winner.noTicketsRound': 'මෙම වටයේදී කිසිදු ටිකට්පතක් මිලදී ගෙන නැත.',
+  'winner.unsoldNumberDrawn': '{number} අංකය ඇදී ගියත්, එය කිසිවෙකු සතුව නොතිබුණි.',
   'winner.rewardEarned': 'ත්‍යාගය ලැබුණි',
   'winner.roundResults': 'වටයේ ප්‍රතිඵල',
   'winner.keepUpGoodWork': 'මෙලෙසම දිගටම ක්‍රීඩා කරන්න!',

@@ -66,7 +66,7 @@ export async function createRoom(payload) {
 
 export async function getHistory(gameSessionUuid) {
   const { data } = await api.get('/game/history', {
-    params: gameSessionUuid ? { gameSessionUuid } : {},
+    params: { ...(gameSessionUuid ? { gameSessionUuid } : {}), winnersOnly: 1 },
   });
   return data?.payload || [];
 }

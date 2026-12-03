@@ -39,6 +39,7 @@ const EDITABLE = {
   lkrPerChipOverride: num(0),
   maxNumbersPerUser: int(0, 100000),
   purchasesEnabled: bool,
+  drawFromSoldOnly: bool,
   winnerRevealDelayMs: int(0, 120000),
   spectatorSessionUuid: str,
 };
