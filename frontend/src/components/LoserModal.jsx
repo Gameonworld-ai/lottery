@@ -39,7 +39,8 @@ export function LoserModal({ open, winner, winningNumber, poolAmount, prizeLkr, 
   const [spinNumber, setSpinNumber] = React.useState(0);
 
   React.useEffect(() => {
-    if (open && winner && !skipDrawing) {
+    // Spin whenever a number was drawn, even one nobody held.
+    if (open && !skipDrawing && (winner || winningNumber != null)) {
       setIsDrawing(true);
       const spinInterval = setInterval(() => {
         setSpinNumber(Math.floor(Math.random() * 50) + 1);
@@ -54,12 +55,12 @@ export function LoserModal({ open, winner, winningNumber, poolAmount, prizeLkr, 
         clearInterval(spinInterval);
         clearTimeout(timeout);
       };
-    } else if (open && skipDrawing) {
+    } else if (open) {
       setIsDrawing(false);
     } else if (!open) {
       setIsDrawing(true);
     }
-  }, [open, winner, skipDrawing]);
+  }, [open, winner, winningNumber, skipDrawing]);
 
   return (
     <AnimatePresence>
@@ -101,6 +102,8 @@ export function LoserModal({ open, winner, winningNumber, poolAmount, prizeLkr, 
                   <p style={{ margin: 0, opacity: 0.9 }}>
                     {winner
                       ? t('loser.wonPoolWithNumber', { name: winner.name, number: winningNumber })
+                      : winningNumber != null
+                      ? t('winner.unsoldNumberDrawn', { number: winningNumber })
                       : t('loser.noOneWon')}
                   </p>
                 </div>

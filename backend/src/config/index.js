@@ -55,6 +55,11 @@ const config = {
     // Max numbers one player may hold per round (0 = unlimited). Derived from
     // oneNumberPerUser at boot; the admin panel can set any value.
     maxNumbersPerUser: null,
+    // true  = the winner is drawn from the numbers players bought (someone
+    //         always wins when at least one ticket is sold).
+    // false = draw from the whole grid, sold or not; an unsold number means
+    //         nobody wins that round.
+    drawFromSoldOnly: process.env.DRAW_FROM_SOLD_ONLY !== 'false',
     // Global kill switch for buying numbers.
     purchasesEnabled: true,
     // How long the winner animation runs before the board resets (ms).

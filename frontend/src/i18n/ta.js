@@ -85,6 +85,7 @@ export const ta = {
   'winner.masteredDraw': 'நீங்கள் வரைவை வென்றீர்கள்!',
   'winner.tookHomePool': '{name} முழு பரிசுத் தொகையையும் வென்றார்.',
   'winner.noTicketsRound': 'இந்த சுற்றில் டிக்கெட் எதுவும் வாங்கப்படவில்லை.',
+  'winner.unsoldNumberDrawn': '{number} எண் தேர்ந்தெடுக்கப்பட்டது, ஆனால் அது யாரிடமும் இல்லை.',
   'winner.rewardEarned': 'பரிசு கிடைத்தது',
   'winner.roundResults': 'சுற்று முடிவுகள்',
   'winner.keepUpGoodWork': 'இப்படியே தொடர்ந்து விளையாடுங்கள்!',

@@ -85,6 +85,7 @@ export const en = {
   'winner.masteredDraw': "You've mastered the draw!",
   'winner.tookHomePool': '{name} just took home the entire pool.',
   'winner.noTicketsRound': 'No tickets were purchased this round.',
+  'winner.unsoldNumberDrawn': 'Number {number} was drawn, but nobody held it.',
   'winner.rewardEarned': 'Reward earned',
   'winner.roundResults': 'Round Results',
   'winner.keepUpGoodWork': 'Keep up the awesome work!',
