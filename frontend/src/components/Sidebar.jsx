@@ -203,7 +203,7 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
           onClick={() => setOpenSheet('winners')}
         >
           <span>{t('sidebar.pastWinners')}</span>
-          <span className="mobile-shortcut-badge">{history.length}</span>
+          <span className="mobile-shortcut-badge">{pastWinners.length}</span>
         </button>
       </div>
 
