@@ -1,3 +1,4 @@
+const { randomInt } = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const GameSession = require('../models/GameSession');
 const GameState = require('../models/GameState');
@@ -704,7 +705,7 @@ async function pickWinnerAndCompleteInner({
       err.status = 400;
       throw err;
     }
-    idx = mine[Math.floor(Math.random() * mine.length)];
+    idx = mine[randomInt(mine.length)];
     endedBy = 'admin_forced';
   } else if (entries.length > 0) {
     const rigged =
@@ -716,11 +717,11 @@ async function pickWinnerAndCompleteInner({
       endedBy = force ? 'admin_forced' : 'timer_forced';
     } else if (cfg.drawFromSoldOnly === false) {
       // Open draw: any number on the grid can come up, sold or not.
-      const drawn = Math.floor(Math.random() * getNumberCount(state, cfg));
+      const drawn = randomInt(getNumberCount(state, cfg));
       idx = entries.findIndex((p) => p.number === drawn);
       if (idx < 0) drawnNumber = drawn;
     } else {
-      idx = Math.floor(Math.random() * entries.length);
+      idx = randomInt(entries.length);
     }
   }
 
