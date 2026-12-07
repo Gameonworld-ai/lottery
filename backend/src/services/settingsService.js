@@ -40,6 +40,7 @@ const EDITABLE = {
   maxNumbersPerUser: int(0, 100000),
   purchasesEnabled: bool,
   drawFromSoldOnly: bool,
+  endWhenSoldOut: bool,
   winnerRevealDelayMs: int(0, 120000),
   spectatorSessionUuid: str,
 };

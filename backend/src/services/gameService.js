@@ -111,10 +111,14 @@ function buildJoinLinks(gameSessionUuid, players) {
 
 // Current grid size for a round: starts at NUMBER_COUNT and grows by
 // NUMBER_INCREMENT each time every available number has been bought.
+// With endWhenSoldOut on the grid never grows: selling it out ends the round.
 function getNumberCount(state, cfg = config.game) {
   const { numberCount: base, numberIncrement: step } = cfg;
   const purchased = state?.purchasedNumbers?.length || 0;
-  const count = purchased < base ? base : base + (Math.floor((purchased - base) / step) + 1) * step;
+  const count =
+    cfg.endWhenSoldOut || purchased < base
+      ? base
+      : base + (Math.floor((purchased - base) / step) + 1) * step;
   // Never hide a sold number if the admin shrinks the grid mid-round.
   const highest = (state?.purchasedNumbers || []).reduce((m, p) => Math.max(m, p.number), -1);
   return Math.max(count, highest + 1);
@@ -440,7 +444,26 @@ async function purchaseNumber(params) {
     uuid: params.userUuid,
   });
   const key = `${params.gameSessionUuid}:${userUuid}`;
-  return runExclusive(key, () => purchaseNumberInner({ ...params, userUuid }));
+  const result = await runExclusive(key, () => purchaseNumberInner({ ...params, userUuid }));
+  maybeEndSoldOut(result, params.io);
+  return result;
+}
+
+function isSoldOut(state, cfg) {
+  return (state?.purchasedNumbers?.length || 0) >= getNumberCount(state, cfg);
+}
+
+// endWhenSoldOut: the purchase that fills the last number ends the round.
+// Deferred a tick so the caller's purchase:success / game:update go out first.
+function maybeEndSoldOut({ session, state }, io) {
+  const cfg = settingsService.effectiveFor(session);
+  if (!cfg.endWhenSoldOut || !isSoldOut(state, cfg)) return;
+  const { gameSessionUuid } = session;
+  setImmediate(() => {
+    pickWinnerAndComplete({ gameSessionUuid, io, soldOut: true }).catch((err) => {
+      console.error(`[gameService] sold-out round end failed for ${gameSessionUuid}`, err);
+    });
+  });
 }
 
 async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, number, io }) {
@@ -667,6 +690,7 @@ async function pickWinnerAndCompleteInner({
   winningNumber: forcedNumber = null,
   winnerUuid: forcedUuid = null,
   noWinner = false,
+  soldOut = false,
 }) {
   const found = await getActiveStateBySessionUuid(gameSessionUuid);
   if (!found) return null;
@@ -676,10 +700,14 @@ async function pickWinnerAndCompleteInner({
   // A paused round never ends on its own.
   if (!force && state.paused) return null;
 
-  // A timer-driven call that lost the race to a manual end finds the fresh
-  // round here, whose deadline is still ahead — leave it alone.
-  // (1s of slack so a timer firing a hair early still settles its own round.)
-  if (!force && state.deadline && new Date(state.deadline).getTime() - Date.now() > 1000) {
+  if (soldOut) {
+    // Re-check: an admin end or the timer may already have started a fresh
+    // round, or the setting may have been switched off meanwhile.
+    if (!cfg.endWhenSoldOut || !isSoldOut(state, cfg)) return null;
+  } else if (!force && state.deadline && new Date(state.deadline).getTime() - Date.now() > 1000) {
+    // A timer-driven call that lost the race to a manual end finds the fresh
+    // round here, whose deadline is still ahead — leave it alone.
+    // (1s of slack so a timer firing a hair early still settles its own round.)
     return null;
   }
 
@@ -687,7 +715,7 @@ async function pickWinnerAndCompleteInner({
   let idx = -1;
   // Set when an open draw (drawFromSoldOnly off) lands on an unsold number.
   let drawnNumber = null;
-  let endedBy = force ? 'admin' : 'timer';
+  let endedBy = force ? 'admin' : soldOut ? 'sold_out' : 'timer';
   if (noWinner) {
     endedBy = 'void';
   } else if (forcedNumber != null) {
@@ -714,7 +742,7 @@ async function pickWinnerAndCompleteInner({
         : -1;
     if (rigged >= 0) {
       idx = rigged;
-      endedBy = force ? 'admin_forced' : 'timer_forced';
+      endedBy = force ? 'admin_forced' : soldOut ? 'sold_out_forced' : 'timer_forced';
     } else if (cfg.drawFromSoldOnly === false) {
       // Open draw: any number on the grid can come up, sold or not.
       const drawn = randomInt(getNumberCount(state, cfg));
@@ -948,6 +976,7 @@ module.exports = {
   getLatestActiveState,
   getSpectatorState,
   purchaseNumber,
+  maybeEndSoldOut,
   pickWinnerAndComplete,
   scheduleSessionTimer,
   startBroadcastTicker,

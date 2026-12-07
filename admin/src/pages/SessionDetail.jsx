@@ -622,6 +622,8 @@ export function RoundsTable({ rows }) {
   const endedLabel = {
     timer: ['timer', 'neutral'],
     timer_forced: ['timer · forced', 'info'],
+    sold_out: ['sold out', 'info'],
+    sold_out_forced: ['sold out · forced', 'info'],
     admin: ['admin', 'warn'],
     admin_forced: ['admin · forced', 'info'],
     void: ['no winner', 'danger'],

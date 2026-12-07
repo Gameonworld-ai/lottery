@@ -18,7 +18,7 @@ export const GROUPS = [
   },
   {
     title: 'Rules & access',
-    keys: ['purchasesEnabled', 'drawFromSoldOnly', 'maxNumbersPerUser', 'spectatorSessionUuid'],
+    keys: ['purchasesEnabled', 'drawFromSoldOnly', 'endWhenSoldOut', 'maxNumbersPerUser', 'spectatorSessionUuid'],
   },
 ];
 
@@ -73,6 +73,11 @@ export const META = {
   drawFromSoldOnly: {
     label: 'Draw only from sold numbers',
     hint: 'On = the winner is always one of the bought numbers. Off = any number on the grid can be drawn; if nobody bought it, nobody wins.',
+    type: 'bool',
+  },
+  endWhenSoldOut: {
+    label: 'End round when all numbers are sold',
+    hint: 'On = the winner is drawn as soon as the last number is bought (the grid does not grow). Off = the grid grows and the round runs until its timer.',
     type: 'bool',
   },
   maxNumbersPerUser: { label: 'Max numbers per player per round', hint: '0 = unlimited, 1 = one number each.', type: 'number' },
