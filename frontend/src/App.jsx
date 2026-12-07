@@ -19,6 +19,11 @@ import { useT } from './i18n/index.jsx';
 import { useCurrency } from './currency/index.jsx';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'Lottery Game';
+// Banner picture shown in place of the promo strip for the Weekly game only.
+// Drop the file at frontend/public/weekly-banner.png.
+const WEEKLY_BANNER_SRC = '/weekly-banner.png';
+const isWeeklySession = (name) => /weekly/i.test(String(name || ''));
+
 const LOGIN_REDIRECT_URL =
   import.meta.env.VITE_LOGIN_REDIRECT_URL ||
   'https://gameonworld.ai/?showLogin=true&callbackUrl=%2Fgame%2F40';
@@ -257,6 +262,7 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
           price={game.state?.numberPrice}
           prizeLkr={game.state?.prizeLkr}
           poolAmount={game.state?.poolAmount}
+          image={isWeeklySession(game.state?.roomName) ? WEEKLY_BANNER_SRC : undefined}
         />
         <TopBar
           roomName={game.state?.roomName}

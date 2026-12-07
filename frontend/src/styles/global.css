@@ -1832,6 +1832,14 @@ body {
   line-height: 1;
 }
 
+.promo-banner-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: calc(20 * min(1px, 100cqw / 582));
+  user-select: none;
+}
+
 .promo-art {
   position: absolute;
   z-index: -1;
