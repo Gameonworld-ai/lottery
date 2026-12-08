@@ -831,6 +831,8 @@ async function pickWinnerAndCompleteInner({
     prizeMode: state.prizeMode || 'fixed',
     ticketRevenue: state.ticketRevenue || 0,
     voided: noWinner,
+    // Weekly games pay a gold pawn coin (matched on name, like the frontend).
+    goldCoin: /weekly/i.test(session.name || ''),
     completedAt: new Date(),
   });
 

@@ -4,6 +4,7 @@ import { getSocket } from '../services/socket';
 import { formatTime } from '../utils/url';
 import { useT } from '../i18n/index.jsx';
 import { Money } from '../currency/Money.jsx';
+import { isWeeklySession } from '../utils/weekly';
 
 const REFRESH_MS = 20000;
 
@@ -76,7 +77,7 @@ export function SessionSwitcher({ activeId, homeId, onSwitch, live }) {
             >
               <span className="session-tab-name">{s.name || t('sessions.untitled')}</span>
               <span className="session-tab-prize">
-                <Money amount={src.poolAmount ?? 0} lkr={src.prizeLkr} />
+                <Money amount={src.poolAmount ?? 0} lkr={src.prizeLkr} goldCoin={isWeeklySession(s.name)} />
               </span>
               <span className={`session-tab-time ${soon ? 'soon' : ''}`}>
                 {src.paused ? t('sessions.paused') : remaining == null ? '--:--:--' : formatTime(remaining)}
