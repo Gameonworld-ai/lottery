@@ -29,7 +29,7 @@ function PlayerRow({ player, isYou, purchasedNumbers }) {
   );
 }
 
-function WinnerRow({ record, currentUuid, profileImage }) {
+function WinnerRow({ record, currentUuid, profileImage, goldCoin }) {
   const t = useT();
   // A number was drawn but nobody held it (open draw mode).
   if (!record.winnerUuid) {
@@ -66,7 +66,7 @@ function WinnerRow({ record, currentUuid, profileImage }) {
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 14, fontWeight: 800, color: 'var(--accent-lime)', flexShrink: 0 }}>
-        <Money amount={record.poolAmount} lkr={record.prizeLkr || null} />
+        <Money amount={record.poolAmount} lkr={record.prizeLkr || null} goldCoin={goldCoin} />
       </div>
     </div>
   );
@@ -166,6 +166,7 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
           record={record}
           currentUuid={user?.uuid}
           profileImage={playerMap.get(record.winnerUuid)?.profileImage}
+          goldCoin={Boolean(record.goldCoin)}
         />
       ))}
       {pastWinners.length === 0 && (

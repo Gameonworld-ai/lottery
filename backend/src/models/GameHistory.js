@@ -28,6 +28,8 @@ const GameHistorySchema = new Schema(
     prizeMode: { type: String, default: 'fixed' },
     ticketRevenue: { type: Number, default: 0 },
     voided: { type: Boolean, default: false },
+    // The prize was the Weekly gold pawn coin, not a chip/LKR amount.
+    goldCoin: { type: Boolean, default: false },
     completedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }

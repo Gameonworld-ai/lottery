@@ -5,6 +5,9 @@ export const en = {
 
   'promo.free': 'FREE',
   'promo.entry': 'Entry',
+  'prize.goldCoin': '1 Pawn Gold Coin',
+  'prize.goldCoinShort': '1 Pawn',
+  'prize.goldCoinKind': 'Gold Coin',
   'promo.win': 'WIN',
 
   'settings.language': 'Language',

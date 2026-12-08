@@ -5,6 +5,9 @@ export const si = {
 
   'promo.free': 'නොමිලේ',
   'promo.entry': 'ඇතුළුවීම',
+  'prize.goldCoin': 'රන් පවුම් 1 කාසිය',
+  'prize.goldCoinShort': 'පවුම් 1',
+  'prize.goldCoinKind': 'රන් කාසිය',
   'promo.win': 'දිනන්න',
 
   'settings.language': 'භාෂාව',

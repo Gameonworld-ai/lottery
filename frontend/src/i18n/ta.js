@@ -5,6 +5,9 @@ export const ta = {
 
   'promo.free': 'இலவச',
   'promo.entry': 'நுழைவு',
+  'prize.goldCoin': '1 பவுண் தங்க நாணயம்',
+  'prize.goldCoinShort': '1 பவுண்',
+  'prize.goldCoinKind': 'தங்க நாணயம்',
   'promo.win': 'வெல்லுங்கள்',
 
   'settings.language': 'மொழி',

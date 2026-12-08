@@ -712,6 +712,10 @@ async function applySettingsToRound(io, session, state, keys) {
     await GameState.updateOne({ _id: state._id }, { $set: await gameService.computePrize(cfg) });
     await gameService.recalcPool(state._id);
   }
+  // Switched on (or the grid shrunk) while every number is already taken.
+  if (keys.includes('endWhenSoldOut') || keys.includes('numberCount')) {
+    gameService.maybeEndSoldOut({ session, state }, io);
+  }
 }
 
 async function updateSettings({ io, patch, applyToCurrentRounds }) {

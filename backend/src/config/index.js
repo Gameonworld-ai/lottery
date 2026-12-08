@@ -60,6 +60,10 @@ const config = {
     // false = draw from the whole grid, sold or not; an unsold number means
     //         nobody wins that round.
     drawFromSoldOnly: process.env.DRAW_FROM_SOLD_ONLY !== 'false',
+    // true  = the round ends (winner drawn) as soon as every number on the
+    //         grid is sold; the grid does not grow.
+    // false = the grid grows when sold out and the round runs until its timer.
+    endWhenSoldOut: process.env.END_WHEN_SOLD_OUT === 'true',
     // Global kill switch for buying numbers.
     purchasesEnabled: true,
     // How long the winner animation runs before the board resets (ms).

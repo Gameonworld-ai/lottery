@@ -47,7 +47,7 @@ function FloatingStars() {
   );
 }
 
-export function WinnerModal({ open, winner, winningNumber, poolAmount, prizeLkr, isYou, skipDrawing, onClose }) {
+export function WinnerModal({ open, winner, winningNumber, poolAmount, prizeLkr, isYou, skipDrawing, onClose, goldCoin = false }) {
   const t = useT();
   const [isDrawing, setIsDrawing] = React.useState(true);
   const [spinNumber, setSpinNumber] = React.useState(0);
@@ -168,7 +168,7 @@ export function WinnerModal({ open, winner, winningNumber, poolAmount, prizeLkr,
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 24, marginBottom: 16 }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
                       <span style={{ fontSize: 40, fontWeight: 800, color: 'var(--accent-lime)', lineHeight: 1 }}>
-                        +<Money amount={poolAmount ?? 0} lkr={prizeLkr} iconSize={40} />
+                        {!goldCoin && '+'}<Money amount={poolAmount ?? 0} lkr={prizeLkr} iconSize={40} goldCoin={goldCoin && 'full'} />
                       </span>
                     </div>
                   </div>

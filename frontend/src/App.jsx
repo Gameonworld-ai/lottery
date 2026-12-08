@@ -17,6 +17,7 @@ import { readSessionParams } from './utils/url';
 import { getSessions } from './services/api';
 import { useT } from './i18n/index.jsx';
 import { useCurrency } from './currency/index.jsx';
+import { isWeeklySession, WEEKLY_BANNER_SRC } from './utils/weekly';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'Lottery Game';
 const LOGIN_REDIRECT_URL =
@@ -38,6 +39,9 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
   const [testModal, setTestModal] = useState(null);
   const [sessionError, setSessionError] = useState(null);
   const { toasts, push, dismiss } = useToasts();
+  // Whether this is the Weekly game — kept in state because the winner toast
+  // handler is created before the game state it depends on.
+  const [weekly, setWeekly] = useState(false);
 
   const handleWinner = useCallback(
     (info) => {
@@ -50,7 +54,11 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
         message: info?.winner
           ? t('app.tookHome', {
               name: isYou ? t('common.you') : info.winner.name,
-              amount: info.prizeLkr != null ? fmtLkr(info.prizeLkr) : fmt(info.poolAmount),
+              amount: weekly
+                ? t('prize.goldCoin')
+                : info.prizeLkr != null
+                ? fmtLkr(info.prizeLkr)
+                : fmt(info.poolAmount),
             })
           : info?.winningNumber != null
           ? t('winner.unsoldNumberDrawn', { number: info.winningNumber })
@@ -58,7 +66,7 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
         duration: 5000,
       });
     },
-    [uuid, push, t, fmt, fmtLkr]
+    [uuid, push, t, fmt, fmtLkr, weekly]
   );
 
   const handlePurchaseError = useCallback(
@@ -119,6 +127,9 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
     onSessionMissing: handleSessionMissing,
     onPlayerJoined: handlePlayerJoined,
   });
+
+  const isWeekly = isWeeklySession(game.state?.roomName);
+  useEffect(() => setWeekly(isWeekly), [isWeekly]);
 
   // Spectators without a chosen session watch whatever /game/latest picked.
   const currentSession = gameSessionUuid || game.state?.gameSessionUuid || null;
@@ -257,6 +268,7 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
           price={game.state?.numberPrice}
           prizeLkr={game.state?.prizeLkr}
           poolAmount={game.state?.poolAmount}
+          image={isWeekly ? WEEKLY_BANNER_SRC : undefined}
         />
         <TopBar
           roomName={game.state?.roomName}
@@ -334,6 +346,7 @@ function GameRoom({ uuid, gameSessionUuid: initialSession, homeId, spectator = f
         poolAmount={testModal ? 500 : winnerInfo?.poolAmount}
         prizeLkr={testModal ? 10000 : winnerInfo?.prizeLkr}
         isYou={testModal ? testModal === 'win' : winnerInfo?.winner?.uuid === uuid}
+        goldCoin={isWeekly}
         skipDrawing={Boolean(testModal)}
         onClose={() => { setWinnerInfo(null); setTestModal(null); }}
       />
