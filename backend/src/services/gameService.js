@@ -545,7 +545,8 @@ async function purchaseNumberInner({ gameSessionUuid, userUuid, sessionToken, nu
   const betUuid = uuidv4();
   const platformSessionUuid = platformIdOf(session);
   // Which game the bet is for (several games can share one GameOn session).
-  const gameType = session.name || 'Lottery';
+  // The Weekly game is reported to GameOn as "Gold Pawn".
+  const gameType = /weekly/i.test(session.name || '') ? 'Gold Pawn' : session.name || 'Lottery';
   const validationPayload = sessionToken
     ? {
         sessionUuid: betUuid,
