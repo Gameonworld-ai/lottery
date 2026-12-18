@@ -31,23 +31,6 @@ function PlayerRow({ player, isYou, purchasedNumbers }) {
 
 function WinnerRow({ record, currentUuid, profileImage, goldCoin }) {
   const t = useT();
-  // A number was drawn but nobody held it (open draw mode).
-  if (!record.winnerUuid) {
-    return (
-      <div className="player-row" style={{ justifyContent: 'space-between', padding: '10px', opacity: 0.7 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-          <div className="player-avatar">–</div>
-          <div className="player-name" style={{ display: 'flex', flexDirection: 'column' }}>
-            <span>{t('winner.noWinner')}</span>
-            <span style={{ fontSize: 11, color: 'var(--ink-mute)', marginTop: 2 }}>
-              {t('sidebar.winningNumber', { number: record.winningNumber })}
-            </span>
-          </div>
-        </div>
-        <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--ink-mute)', flexShrink: 0 }}>—</div>
-      </div>
-    );
-  }
   const isYou = record.winnerUuid === currentUuid;
   return (
     <div className={`player-row ${isYou ? 'you' : ''}`} style={{ justifyContent: 'space-between', padding: '10px' }}>
@@ -155,9 +138,8 @@ export function Sidebar({ user, numbers, players, gameSessionUuid, roundId }) {
     </div>
   );
 
-  // Rounds with a winner, plus open draws that landed on an unsold number.
-  // Voided rounds and rounds with no tickets have no winningNumber and stay hidden.
-  const pastWinners = history.filter((record) => record.winnerUuid || record.winningNumber != null);
+  // Only rounds that actually had a winner — "no winner" rounds stay hidden.
+  const pastWinners = history.filter((record) => record.winnerUuid);
   const winnersListNode = (
     <div className="players-list">
       {pastWinners.map((record) => (
